@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Wallet, TrendingUp, DollarSign, PiggyBank, Shield, AlertCircle, ArrowUpRight, ArrowDownRight, Clock, CheckCircle } from 'lucide-react';
-import { SignInWithBaseButton } from '@base-org/account-ui/react';
-import { useBaseAccount } from '../hooks/useBaseAccount';
+import { ConnectWallet, Wallet as OnchainWallet, WalletDropdown, WalletDropdownDisconnect } from '@coinbase/onchainkit/wallet';
+import { Address, Avatar, Name, Identity } from '@coinbase/onchainkit/identity';
+import { useAccount } from 'wagmi';
 
 interface UserData {
   address: string;
@@ -13,7 +14,7 @@ interface UserData {
 }
 
 export default function Protocol() {
-  const { address, isConnected, disconnect } = useBaseAccount();
+  const { address, isConnected } = useAccount();
   const [userData, setUserData] = useState<UserData | null>(null);
 
   // Load user data when wallet connects
@@ -32,11 +33,6 @@ export default function Protocol() {
       setUserData(null);
     }
   }, [isConnected, address]);
-
-  const handleDisconnect = async () => {
-    await disconnect();
-    setUserData(null);
-  };
 
   if (!isConnected) {
     return (
@@ -67,7 +63,9 @@ export default function Protocol() {
             </div>
 
             <div className="flex justify-center">
-              <SignInWithBaseButton />
+              <OnchainWallet>
+                <ConnectWallet className="w-full max-w-md" />
+              </OnchainWallet>
             </div>
 
             <div className="mt-8 p-6 bg-amber-50 rounded-2xl border border-amber-100">
@@ -120,13 +118,16 @@ export default function Protocol() {
             <h1 className="text-4xl font-bold text-gray-900 mb-2">Dashboard</h1>
             <p className="text-gray-600">Welcome back, {userData?.address}</p>
           </div>
-          <button
-            onClick={handleDisconnect}
-            className="mt-4 md:mt-0 bg-white border-2 border-gray-200 text-gray-700 px-6 py-3 rounded-full font-semibold hover:shadow-lg transition-all flex items-center gap-2"
-          >
-            <Wallet className="w-4 h-4" />
-            Disconnect
-          </button>
+          <OnchainWallet>
+            <WalletDropdown>
+              <Identity address={address} schemaId="0xf8b05c79f090979bf4a80270aba232dff11a10d9ca55c4f88de95317970f0de9">
+                <Avatar />
+                <Name />
+                <Address />
+              </Identity>
+              <WalletDropdownDisconnect />
+            </WalletDropdown>
+          </OnchainWallet>
         </div>
 
         {/* Portfolio Overview */}
