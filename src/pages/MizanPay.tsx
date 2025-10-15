@@ -1,5 +1,4 @@
 import { ShoppingBag, Zap, Shield, CheckCircle, Sparkles, TrendingUp, ArrowRight, Link } from 'lucide-react';
-import { Link as RouterLink } from 'react-router-dom';
 import PaymentLinkGenerator from '../components/PaymentLinkGenerator';
 
 export default function MizanPay() {

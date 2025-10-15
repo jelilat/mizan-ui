@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Wallet, TrendingUp, DollarSign, PiggyBank, Shield, AlertCircle, ArrowUpRight, ArrowDownRight, Clock, CheckCircle } from 'lucide-react';
+import { SignInWithBaseButton } from '@base-org/account-ui/react';
+import { useBaseAccount } from '../hooks/useBaseAccount';
 
 interface UserData {
   address: string;
@@ -11,30 +13,28 @@ interface UserData {
 }
 
 export default function Protocol() {
-  const [isConnected, setIsConnected] = useState(false);
+  const { address, isConnected, disconnect } = useBaseAccount();
   const [userData, setUserData] = useState<UserData | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
-  const handleConnectWallet = async () => {
-    setIsLoading(true);
-    // Simulate wallet connection
-    setTimeout(() => {
-      setIsConnected(true);
+  // Load user data when wallet connects
+  useEffect(() => {
+    if (isConnected && address) {
       // Mock data - will be replaced with actual smart contract data
       setUserData({
-        address: '0x742d...5a9f',
+        address: `${address.slice(0, 6)}...${address.slice(-4)}`,
         savingsBalance: 5000,
         savingsEarned: 125.50,
         borrowedAmount: 2000,
         collateralAmount: 3000,
         apy: 4.5,
       });
-      setIsLoading(false);
-    }, 1500);
-  };
+    } else {
+      setUserData(null);
+    }
+  }, [isConnected, address]);
 
-  const handleDisconnect = () => {
-    setIsConnected(false);
+  const handleDisconnect = async () => {
+    await disconnect();
     setUserData(null);
   };
 
@@ -66,23 +66,9 @@ export default function Protocol() {
               </p>
             </div>
 
-            <button
-              onClick={handleConnectWallet}
-              disabled={isLoading}
-              className="w-full bg-gradient-to-r from-amber-500 to-teal-500 text-white px-8 py-4 rounded-full font-semibold text-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Connecting...
-                </>
-              ) : (
-                <>
-                  <Wallet className="w-5 h-5" />
-                  Connect Wallet
-                </>
-              )}
-            </button>
+            <div className="flex justify-center">
+              <SignInWithBaseButton />
+            </div>
 
             <div className="mt-8 p-6 bg-amber-50 rounded-2xl border border-amber-100">
               <div className="flex items-start gap-3">
