@@ -27,7 +27,7 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
       writeContract({
         address: BNPL_CONTRACT_ADDRESS as `0x${string}`,
         abi: bnplAbi,
-        functionName: 'registerMerchant',
+        functionName: 'addMerchant',
         args: [businessName],
       });
     } catch (err: any) {
