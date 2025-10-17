@@ -51,9 +51,9 @@ export default function Layout() {
                   <Link to="/mizanpay" className="text-gray-700 hover:text-teal-600 transition-colors font-medium">
                     MizanPay
                   </Link>
-                  <a href="#" className="text-gray-700 hover:text-gray-900 transition-colors font-medium">
+                  <Link to="/docs" className="text-gray-700 hover:text-gray-900 transition-colors font-medium">
                     Docs
-                  </a>
+                  </Link>
                   <a href="#" className="text-gray-700 hover:text-gray-900 transition-colors font-medium">
                     FAQ
                   </a>
@@ -98,7 +98,7 @@ export default function Layout() {
             <div>
               <h4 className="font-semibold mb-3">Resources</h4>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="#" className="hover:text-gray-300 transition-colors">Documentation</a></li>
+                <li><Link to="/docs" className="hover:text-gray-300 transition-colors">Documentation</Link></li>
                 <li><a href="#" className="hover:text-gray-300 transition-colors">FAQ</a></li>
                 <li><a href="#" className="hover:text-gray-300 transition-colors">Support</a></li>
               </ul>
