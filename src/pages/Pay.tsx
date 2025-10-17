@@ -29,7 +29,7 @@ export default function Pay() {
   const [merchant, setMerchant] = useState<Merchant | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [installments, setInstallments] = useState(4);
+  const [paymentPlan, setPaymentPlan] = useState(0);
   const { writeContract, data: hash, isPending } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
@@ -98,7 +98,7 @@ export default function Pay() {
         address: BNPL_CONTRACT_ADDRESS as `0x${string}`,
         abi: bnplAbi,
         functionName: 'requestLoan',
-        args: [merchant.merchant_id, paymentLink.amount, installments],
+        args: [merchant.merchant_id, paymentLink.amount, paymentPlan],
       });
     } catch (err: any) {
       console.error('Payment error:', err);
@@ -160,31 +160,83 @@ export default function Pay() {
               <label className="block text-sm font-semibold text-gray-700 mb-3">
                 Choose Payment Plan
               </label>
-              <div className="grid grid-cols-3 gap-3">
-                {[4, 8, 12].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => setInstallments(num)}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      installments === num
-                        ? 'border-[#72ae92] bg-[#72ae92]/10 shadow-lg'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-gray-900">{num}</p>
-                      <p className="text-xs text-gray-600 mt-1">payments</p>
-                      <p className="text-sm font-semibold text-[#72ae92] mt-2">
-                        ${(paymentLink.amount / num).toLocaleString('en-US', {
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setPaymentPlan(0)}
+                  className={`w-full p-5 rounded-xl border-2 transition-all ${
+                    paymentPlan === 0
+                      ? 'border-[#72ae92] bg-[#72ae92]/10 shadow-lg'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="text-left">
+                      <p className="text-lg font-bold text-gray-900">Pay Now</p>
+                      <p className="text-sm text-gray-600">Complete payment immediately</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-[#72ae92]">
+                        ${paymentLink.amount.toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentPlan(1)}
+                  className={`w-full p-5 rounded-xl border-2 transition-all ${
+                    paymentPlan === 1
+                      ? 'border-[#72ae92] bg-[#72ae92]/10 shadow-lg'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="text-left">
+                      <p className="text-lg font-bold text-gray-900">30-Day Lump Sum</p>
+                      <p className="text-sm text-gray-600">Pay in full after 30 days</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-[#72ae92]">
+                        ${paymentLink.amount.toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2
+                        })}
+                      </p>
+                      <p className="text-xs text-gray-500">due in 30 days</p>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentPlan(2)}
+                  className={`w-full p-5 rounded-xl border-2 transition-all ${
+                    paymentPlan === 2
+                      ? 'border-[#72ae92] bg-[#72ae92]/10 shadow-lg'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="text-left">
+                      <p className="text-lg font-bold text-gray-900">4 Installments</p>
+                      <p className="text-sm text-gray-600">Pay every 2 weeks over 60 days</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-[#72ae92]">
+                        ${(paymentLink.amount / 4).toLocaleString('en-US', {
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2
                         })}
                       </p>
                       <p className="text-xs text-gray-500">per payment</p>
                     </div>
-                  </button>
-                ))}
+                  </div>
+                </button>
               </div>
             </div>
 
@@ -239,7 +291,9 @@ export default function Pay() {
                 <div className="bg-gray-50 rounded-xl p-4">
                   <p className="text-xs text-gray-600 text-center leading-relaxed">
                     By clicking "Pay with MizanPay", you agree to our terms and conditions.
-                    Your payment will be split into {installments} installments.
+                    {paymentPlan === 0 && ' Payment will be processed immediately.'}
+                    {paymentPlan === 1 && ' Full payment due in 30 days.'}
+                    {paymentPlan === 2 && ' Payment split into 4 installments every 2 weeks.'}
                   </p>
                 </div>
               </>
