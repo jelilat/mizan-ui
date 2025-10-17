@@ -21,7 +21,7 @@ export default function Home() {
             </h1>
 
             <p className="text-xl md:text-2xl text-gray-600 mb-10 leading-relaxed">
-              Lend, borrow, and shop without interest. 
+              Lend, earn, and borrow without interest. 
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
