@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
-import { useNavigate } from 'react-router-dom';
 import { ConnectWallet, Wallet as OnchainWallet } from '@coinbase/onchainkit/wallet';
 import { Store, DollarSign, ShoppingBag, TrendingUp, Clock, CheckCircle, XCircle, CreditCard, Wallet } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -37,7 +36,6 @@ interface Loan {
 
 export default function Dashboard() {
   const { address, isConnected } = useAccount();
-  const navigate = useNavigate();
   const [merchant, setMerchant] = useState<Merchant | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
