@@ -20,13 +20,13 @@ export default function PaymentLinkGenerator({ merchantId }: PaymentLinkGenerato
     setError(null);
 
     try {
-      const linkId = crypto.randomUUID();
+      const linkId = crypto.randomUUID().slice(0, 8);
 
       const { error: insertError } = await supabase
         .from('payment_links')
         .insert([
           {
-            id: linkId,
+            link_id: linkId,
             merchant_id: merchantId,
             amount: parseFloat(amount),
             description: description,
