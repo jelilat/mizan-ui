@@ -1,4 +1,4 @@
-import { ShoppingBag, Zap, Shield, CheckCircle, Sparkles, TrendingUp, ArrowRight, Link } from 'lucide-react';
+import { ShoppingBag, Zap, Shield, CircleCheck as CheckCircle, Sparkles, TrendingUp, ArrowRight, Link } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PaymentLinkGenerator from '../components/PaymentLinkGenerator';
 
