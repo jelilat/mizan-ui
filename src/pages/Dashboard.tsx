@@ -279,7 +279,7 @@ export default function Dashboard() {
 
               <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-8">
                 <h3 className="text-xl font-bold text-gray-900 mb-6">Generate Payment Link</h3>
-                <PaymentLinkGenerator />
+                <PaymentLinkGenerator merchantId={merchant?.id || ''} />
               </div>
 
               <div className="bg-white rounded-2xl shadow-lg border border-gray-100">

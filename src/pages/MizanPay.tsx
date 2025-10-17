@@ -212,7 +212,7 @@ export default function MizanPay() {
               Generate a payment link in seconds and share it anywhere. Perfect for invoices, social media, or quick sales.
             </p>
           </div>
-          <PaymentLinkGenerator />
+          <PaymentLinkGenerator merchantId="" />
         </div>
       </section>
 

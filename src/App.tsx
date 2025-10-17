@@ -5,19 +5,21 @@ import Home from "./pages/Home";
 import MizanPay from "./pages/MizanPay";
 import Protocol from "./pages/Protocol";
 import Dashboard from "./pages/Dashboard";
+import Pay from "./pages/Pay";
 
 function App() {
   return (
     <OnchainProviders>
       <Router>
-        <Layout>
-          <Routes>
+        <Routes>
+          <Route path="/pay/:linkId" element={<Pay />} />
+          <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/mizanpay" element={<MizanPay />} />
             <Route path="/protocol" element={<Protocol />} />
             <Route path="/dashboard" element={<Dashboard />} />
-          </Routes>
-        </Layout>
+          </Route>
+        </Routes>
       </Router>
     </OnchainProviders>
   );

@@ -1,17 +1,51 @@
 import { useState } from 'react';
-import { Link, Copy, CheckCircle } from 'lucide-react';
+import { Link, Copy, CheckCircle, Loader2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
-export default function PaymentLinkGenerator() {
+interface PaymentLinkGeneratorProps {
+  merchantId: string;
+}
+
+export default function PaymentLinkGenerator({ merchantId }: PaymentLinkGeneratorProps) {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [generatedLink, setGeneratedLink] = useState('');
   const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const generateLink = (e: React.FormEvent) => {
+  const generateLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    const linkId = Math.random().toString(36).substring(2, 15);
-    const link = `${window.location.origin}/pay/${linkId}`;
-    setGeneratedLink(link);
+    setLoading(true);
+    setError(null);
+
+    try {
+      const linkId = crypto.randomUUID();
+
+      const { error: insertError } = await supabase
+        .from('payment_links')
+        .insert([
+          {
+            id: linkId,
+            merchant_id: merchantId,
+            amount: parseFloat(amount),
+            description: description,
+            status: 'active'
+          }
+        ]);
+
+      if (insertError) throw insertError;
+
+      const link = `${window.location.origin}/pay/${linkId}`;
+      setGeneratedLink(link);
+      setAmount('');
+      setDescription('');
+    } catch (err: any) {
+      console.error('Error generating payment link:', err);
+      setError(err.message || 'Failed to generate payment link');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const copyToClipboard = () => {
@@ -65,11 +99,25 @@ export default function PaymentLinkGenerator() {
           />
         </div>
 
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+            <p className="text-sm text-red-800">{error}</p>
+          </div>
+        )}
+
         <button
           type="submit"
-          className="w-full bg-gradient-to-r from-[#72ae92] to-[#72ae92]/80 text-white px-6 py-4 rounded-full font-semibold text-lg hover:shadow-xl hover:scale-105 transition-all"
+          disabled={loading}
+          className="w-full bg-gradient-to-r from-[#72ae92] to-[#72ae92]/80 text-white px-6 py-4 rounded-full font-semibold text-lg hover:shadow-xl hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
-          Generate Payment Link
+          {loading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            'Generate Payment Link'
+          )}
         </button>
       </form>
 

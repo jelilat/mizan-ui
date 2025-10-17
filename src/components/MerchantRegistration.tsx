@@ -1,7 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import { Store, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Store, Loader2, CheckCircle } from 'lucide-react';
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { supabase } from '../lib/supabase';
 import { bnplAbi } from '../abis';
 import { BNPL_CONTRACT_ADDRESS } from '../constants';
 
@@ -13,15 +12,12 @@ interface MerchantRegistrationProps {
 export default function MerchantRegistration({ walletAddress, onRegistered }: MerchantRegistrationProps) {
   const [businessName, setBusinessName] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [savingToDb, setSavingToDb] = useState(false);
-  const savedRef = useRef(false);
   const { writeContract, data: hash, isPending } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    savedRef.current = false;
 
     try {
       writeContract({
@@ -37,40 +33,12 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
   };
 
   useEffect(() => {
-    const saveMerchantToDatabase = async () => {
-      if (!isSuccess || !hash || savedRef.current || savingToDb) return;
-
-      savedRef.current = true;
-      setSavingToDb(true);
-
-      try {
-        const { error: insertError } = await supabase
-          .from('merchants')
-          .insert([
-            {
-              wallet_address: walletAddress,
-              business_name: businessName,
-              merchant_id: 1,
-            },
-          ]);
-
-        if (insertError) {
-          console.error('Database insert error:', insertError);
-          throw insertError;
-        }
-
+    if (isSuccess) {
+      setTimeout(() => {
         onRegistered();
-      } catch (err: any) {
-        console.error('Database error:', err);
-        setError(`Registration successful onchain, but failed to save to database: ${err.message}`);
-        savedRef.current = false;
-      } finally {
-        setSavingToDb(false);
-      }
-    };
-
-    saveMerchantToDatabase();
-  }, [isSuccess, hash, walletAddress, businessName, onRegistered, savingToDb]);
+      }, 2000);
+    }
+  }, [isSuccess, onRegistered]);
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -123,9 +91,18 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
             </div>
           )}
 
+          {isSuccess && (
+            <div className="bg-green-50 border border-green-200 rounded-xl p-4">
+              <div className="flex items-center gap-2 text-green-800">
+                <CheckCircle className="w-5 h-5" />
+                <p className="text-sm font-medium">Registration successful! Redirecting to dashboard...</p>
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={isPending || isConfirming || savingToDb}
+            disabled={isPending || isConfirming || isSuccess}
             className="w-full bg-gradient-to-r from-[#72ae92] to-[#72ae92]/80 text-white py-4 rounded-xl font-semibold text-lg hover:shadow-xl hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {isPending ? (
@@ -138,10 +115,10 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
                 <Loader2 className="w-5 h-5 animate-spin" />
                 Registering onchain...
               </>
-            ) : savingToDb ? (
+            ) : isSuccess ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Saving to database...
+                <CheckCircle className="w-5 h-5" />
+                Registration Complete!
               </>
             ) : (
               'Register as Merchant'
