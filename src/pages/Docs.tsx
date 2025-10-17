@@ -5,7 +5,7 @@ export default function Docs() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    window.location.href = 'https://github.com/yourusername/mizanpay/blob/main/SDK_DOCS.md';
+    window.location.href = 'https://github.com/jelilat/mizan-ui/blob/main/SDK_DOCS.md';
   }, []);
 
   return (
