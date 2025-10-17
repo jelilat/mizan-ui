@@ -1,9 +1,12 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+const DEFAULT_SUPABASE_URL = 'https://eypjgzjgyfqvuugbxzkb.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5cGpnempneWZxdnV1Z2J4emtiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAzMDc3NzEsImV4cCI6MjA3NTg4Mzc3MX0.gF9XWplx8FFkLW6U-FM1geHBU5DZTnNIsEaEgF8CSe4';
+
 export interface MizanPayConfig {
-  merchantId: string;
-  supabaseUrl: string;
-  supabaseAnonKey: string;
+  apiKey: string;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
 }
 
 export interface PaymentLinkOptions {
@@ -36,16 +39,71 @@ export interface Transaction {
 
 export class MizanPay {
   private supabase: SupabaseClient;
-  private merchantId: string;
+  private apiKey: string;
+  private merchantId: string | null = null;
+  private projectId: string | null = null;
   private baseUrl: string;
+  private initialized: boolean = false;
 
   constructor(config: MizanPayConfig) {
-    this.merchantId = config.merchantId;
-    this.supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
+    this.apiKey = config.apiKey;
+    const supabaseUrl = config.supabaseUrl || DEFAULT_SUPABASE_URL;
+    const supabaseAnonKey = config.supabaseAnonKey || DEFAULT_SUPABASE_ANON_KEY;
+
+    this.supabase = createClient(supabaseUrl, supabaseAnonKey);
     this.baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://mizan-pay.netlify.app';
   }
 
+  private async initialize(): Promise<void> {
+    if (this.initialized) return;
+
+    const keyHash = await this.hashKey(this.apiKey);
+
+    const { data: keyData, error: keyError } = await this.supabase
+      .from('api_keys')
+      .select('project_id, revoked')
+      .eq('key_hash', keyHash)
+      .maybeSingle();
+
+    if (keyError || !keyData) {
+      throw new Error('Invalid API key');
+    }
+
+    if (keyData.revoked) {
+      throw new Error('API key has been revoked');
+    }
+
+    const { data: projectData, error: projectError } = await this.supabase
+      .from('projects')
+      .select('project_id, merchant_id')
+      .eq('id', keyData.project_id)
+      .maybeSingle();
+
+    if (projectError || !projectData) {
+      throw new Error('Invalid project');
+    }
+
+    this.projectId = projectData.project_id;
+    this.merchantId = projectData.merchant_id;
+    this.initialized = true;
+
+    await this.supabase
+      .from('api_keys')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('key_hash', keyHash);
+  }
+
+  private async hashKey(key: string): Promise<string> {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(key);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
   async createPaymentLink(options: PaymentLinkOptions): Promise<PaymentLink> {
+    await this.initialize();
+
     const linkId = crypto.randomUUID().slice(0, 8);
 
     const { data, error } = await this.supabase
@@ -80,6 +138,8 @@ export class MizanPay {
   }
 
   async getPaymentLink(linkId: string): Promise<PaymentLink | null> {
+    await this.initialize();
+
     const { data, error } = await this.supabase
       .from('payment_links')
       .select('*')
@@ -107,6 +167,8 @@ export class MizanPay {
   }
 
   async listPaymentLinks(): Promise<PaymentLink[]> {
+    await this.initialize();
+
     const { data, error } = await this.supabase
       .from('payment_links')
       .select('*')
@@ -130,6 +192,8 @@ export class MizanPay {
   }
 
   async deactivatePaymentLink(linkId: string): Promise<void> {
+    await this.initialize();
+
     const { error } = await this.supabase
       .from('payment_links')
       .update({ status: 'expired' })
@@ -142,6 +206,8 @@ export class MizanPay {
   }
 
   async listTransactions(): Promise<Transaction[]> {
+    await this.initialize();
+
     const { data, error } = await this.supabase
       .from('transactions')
       .select('*')
@@ -165,6 +231,8 @@ export class MizanPay {
   }
 
   async getTransaction(transactionHash: string): Promise<Transaction | null> {
+    await this.initialize();
+
     const { data, error } = await this.supabase
       .from('transactions')
       .select('*')
@@ -205,7 +273,9 @@ export class MizanPay {
     }
   }
 
-  onPaymentReceived(callback: (transaction: Transaction) => void): () => void {
+  async onPaymentReceived(callback: (transaction: Transaction) => void): Promise<() => void> {
+    await this.initialize();
+
     const channel = this.supabase
       .channel('payment-updates')
       .on(

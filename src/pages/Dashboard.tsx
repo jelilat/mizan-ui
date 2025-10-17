@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
 import { ConnectWallet, Wallet as OnchainWallet } from '@coinbase/onchainkit/wallet';
-import { Store, DollarSign, ShoppingBag, TrendingUp, Clock, CheckCircle, XCircle, CreditCard, Wallet } from 'lucide-react';
+import { Store, DollarSign, ShoppingBag, TrendingUp, Clock, CheckCircle, XCircle, CreditCard, Wallet, Key } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import MerchantRegistration from '../components/MerchantRegistration';
 import PaymentLinkGenerator from '../components/PaymentLinkGenerator';
+import ProjectManager from '../components/ProjectManager';
 
 interface Merchant {
   id: string;
@@ -40,7 +41,7 @@ export default function Dashboard() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'merchant' | 'loans'>('merchant');
+  const [activeTab, setActiveTab] = useState<'merchant' | 'loans' | 'api'>('merchant');
 
   useEffect(() => {
     if (isConnected && address) {
@@ -197,6 +198,17 @@ export default function Dashboard() {
                 Merchant
               </button>
               <button
+                onClick={() => setActiveTab('api')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
+                  activeTab === 'api'
+                    ? 'bg-[#72ae92] text-white shadow-lg'
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                <Key className="w-5 h-5" />
+                API Keys
+              </button>
+              <button
                 onClick={() => setActiveTab('loans')}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
                   activeTab === 'loans'
@@ -346,6 +358,14 @@ export default function Dashboard() {
                   )}
                 </div>
               </div>
+            </div>
+          ) : activeTab === 'api' ? (
+            <div className="max-w-6xl mx-auto space-y-8 pb-12">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">API Keys & Projects</h1>
+                <p className="text-gray-600">Manage your SDK authentication and projects</p>
+              </div>
+              <ProjectManager merchantId={merchant?.id || ''} />
             </div>
           ) : (
             <div className="max-w-6xl mx-auto space-y-8 pb-12">
