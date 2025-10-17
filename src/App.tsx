@@ -1,9 +1,9 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { OnchainProviders } from './providers/OnchainProviders';
-import Layout from './components/Layout';
-import Home from './pages/Home';
-import MizanPay from './pages/MizanPay';
-import Protocol from './pages/Protocol';
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { OnchainProviders } from "./providers/OnchainProviders";
+import Layout from "./components/Layout";
+import Home from "./pages/Home";
+import MizanPay from "./pages/MizanPay";
+import Protocol from "./pages/Protocol";
 
 function App() {
   return (
