@@ -3,7 +3,7 @@
 ## 3-Line Integration
 
 ```typescript
-const mizanpay = new MizanPay({ merchantId: 'your-id', supabaseUrl: '...', supabaseAnonKey: '...' });
+const mizanpay = new MizanPay({ apiKey: 'sk_live_your_api_key' });
 const link = await mizanpay.createPaymentLink({ amount: 500, description: 'Annual Subscription' });
 console.log('Payment URL:', link.url); // Share with customer
 ```
@@ -16,6 +16,7 @@ console.log('Payment URL:', link.url); // Share with customer
 - Full transaction history and status tracking
 - TypeScript support with full type definitions
 - Works in Node.js, Next.js, Express, and any JavaScript environment
+- Secure API key authentication
 
 ## Documentation
 
@@ -34,7 +35,7 @@ const paymentLink = await mizanpay.createPaymentLink({
 
 ### Listen for Payments
 ```typescript
-mizanpay.onPaymentReceived((transaction) => {
+const unsubscribe = await mizanpay.onPaymentReceived((transaction) => {
   console.log('Payment received:', transaction.amount);
   fulfillOrder(transaction);
 });
@@ -53,7 +54,11 @@ const transactions = await mizanpay.listTransactions();
 
 ## Getting Started
 
-1. Get your merchant ID from the [MizanPay Dashboard](https://mizan-pay.netlify.app/dashboard)
-2. Copy `mizanpay.ts` into your project
-3. Install dependencies: `npm install @supabase/supabase-js`
-4. Initialize and start accepting payments!
+1. Visit the [MizanPay Dashboard](https://mizan-pay.netlify.app/dashboard)
+2. Connect your wallet and register as a merchant
+3. Go to the **API Keys** tab
+4. Create a new project
+5. Generate an API key (copy it immediately!)
+6. Copy `mizanpay.ts` into your project
+7. Install dependencies: `npm install @supabase/supabase-js`
+8. Initialize with your API key and start accepting payments!

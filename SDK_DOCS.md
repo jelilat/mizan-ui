@@ -15,11 +15,9 @@ Copy the SDK file from `src/sdk/mizanpay.ts` into your project.
 ```typescript
 import MizanPay from './sdk/mizanpay';
 
-// Initialize the SDK
+// Initialize the SDK with your API key
 const mizanpay = new MizanPay({
-  merchantId: 'your-merchant-id',
-  supabaseUrl: 'https://eypjgzjgyfqvuugbxzkb.supabase.co',
-  supabaseAnonKey: 'your-supabase-anon-key'
+  apiKey: 'sk_live_your_api_key_here'
 });
 
 // Create a payment link
@@ -45,9 +43,7 @@ That's it! Your customer can now choose between:
 import MizanPay from './sdk/mizanpay';
 
 const mizanpay = new MizanPay({
-  merchantId: process.env.MIZANPAY_MERCHANT_ID!,
-  supabaseUrl: process.env.SUPABASE_URL!,
-  supabaseAnonKey: process.env.SUPABASE_ANON_KEY!
+  apiKey: process.env.MIZANPAY_API_KEY!
 });
 
 // Create payment link for order
@@ -75,9 +71,7 @@ const checkoutUrl = await createOrderPayment('ORD-12345', 299.99);
 import MizanPay from './sdk/mizanpay';
 
 const mizanpay = new MizanPay({
-  merchantId: process.env.MIZANPAY_MERCHANT_ID!,
-  supabaseUrl: process.env.SUPABASE_URL!,
-  supabaseAnonKey: process.env.SUPABASE_ANON_KEY!
+  apiKey: process.env.MIZANPAY_API_KEY!
 });
 
 // Create subscription payment
@@ -106,13 +100,11 @@ async function createSubscription(userId: string, plan: 'monthly' | 'annual') {
 import MizanPay from './sdk/mizanpay';
 
 const mizanpay = new MizanPay({
-  merchantId: process.env.MIZANPAY_MERCHANT_ID!,
-  supabaseUrl: process.env.SUPABASE_URL!,
-  supabaseAnonKey: process.env.SUPABASE_ANON_KEY!
+  apiKey: process.env.MIZANPAY_API_KEY!
 });
 
 // Listen for payment events
-const unsubscribe = mizanpay.onPaymentReceived((transaction) => {
+const unsubscribe = await mizanpay.onPaymentReceived((transaction) => {
   console.log('Payment received!');
   console.log('Amount:', transaction.amount);
   console.log('Plan:', transaction.paymentPlan);
@@ -134,9 +126,7 @@ import { NextResponse } from 'next/server';
 import MizanPay from '@/sdk/mizanpay';
 
 const mizanpay = new MizanPay({
-  merchantId: process.env.MIZANPAY_MERCHANT_ID!,
-  supabaseUrl: process.env.SUPABASE_URL!,
-  supabaseAnonKey: process.env.SUPABASE_ANON_KEY!
+  apiKey: process.env.MIZANPAY_API_KEY!
 });
 
 export async function POST(request: Request) {
@@ -172,9 +162,7 @@ const app = express();
 app.use(express.json());
 
 const mizanpay = new MizanPay({
-  merchantId: process.env.MIZANPAY_MERCHANT_ID!,
-  supabaseUrl: process.env.SUPABASE_URL!,
-  supabaseAnonKey: process.env.SUPABASE_ANON_KEY!
+  apiKey: process.env.MIZANPAY_API_KEY!
 });
 
 app.post('/api/payment', async (req, res) => {
@@ -211,9 +199,9 @@ new MizanPay(config: MizanPayConfig)
 ```
 
 **Config Options:**
-- `merchantId` (string) - Your merchant ID from MizanPay dashboard
-- `supabaseUrl` (string) - Supabase project URL
-- `supabaseAnonKey` (string) - Supabase anonymous key
+- `apiKey` (string, required) - Your API key from MizanPay dashboard
+- `supabaseUrl` (string, optional) - Custom Supabase URL (defaults to MizanPay's instance)
+- `supabaseAnonKey` (string, optional) - Custom Supabase key (defaults to MizanPay's instance)
 
 ### Methods
 
@@ -286,7 +274,7 @@ const tx = await mizanpay.getTransaction('0x123...');
 Listen for real-time payment events.
 
 ```typescript
-const unsubscribe = mizanpay.onPaymentReceived((transaction) => {
+const unsubscribe = await mizanpay.onPaymentReceived((transaction) => {
   console.log('Payment received:', transaction);
 });
 
@@ -294,7 +282,7 @@ const unsubscribe = mizanpay.onPaymentReceived((transaction) => {
 unsubscribe();
 ```
 
-**Returns:** `() => void` (unsubscribe function)
+**Returns:** `Promise<() => void>` (unsubscribe function)
 
 ## TypeScript Types
 
@@ -328,12 +316,18 @@ interface Transaction {
 }
 ```
 
-## Getting Your Merchant ID
+## Getting Your API Key
 
 1. Visit [MizanPay Dashboard](https://mizan-pay.netlify.app/dashboard)
-2. Register as a merchant
-3. Copy your merchant ID from the dashboard
-4. Use it in the SDK configuration
+2. Connect your wallet and register as a merchant
+3. Go to the **API Keys** tab in the dashboard
+4. Click **"New Project"** to create a project
+5. Give your project a name (e.g., "My E-commerce Store")
+6. Click **"New Key"** to generate an API key
+7. Copy the API key immediately (it's only shown once!)
+8. Store it securely in your environment variables
+
+**Important:** API keys are only displayed once when created. If you lose it, you'll need to generate a new one.
 
 ## Payment Plans
 
@@ -357,12 +351,63 @@ try {
 }
 ```
 
+Common errors:
+- `Invalid API key` - Your API key is incorrect or has been revoked
+- `API key has been revoked` - Generate a new API key from the dashboard
+- `Invalid project` - The project associated with your API key was deleted
+
 ## Security Best Practices
 
-1. **Never expose your merchant ID in client-side code** - Always create payment links on your backend
-2. **Store credentials in environment variables** - Use `.env` files for sensitive data
-3. **Validate payment amounts** - Always verify amounts server-side
-4. **Use metadata for tracking** - Store order IDs and user IDs in the metadata field
+1. **Never expose your API key in client-side code** - Always create payment links on your backend server
+2. **Store API keys in environment variables** - Use `.env` files for sensitive data, never commit keys to Git
+3. **Revoke compromised keys immediately** - Generate new keys from the dashboard if a key is exposed
+4. **Use separate keys for different environments** - Create different projects for development, staging, and production
+5. **Validate payment amounts server-side** - Always verify amounts on your backend before creating payment links
+6. **Use metadata for tracking** - Store order IDs and user IDs in the metadata field for easy reconciliation
+7. **Monitor key usage** - Check the `last_used_at` timestamp in the dashboard to detect unusual activity
+
+## Environment Variables
+
+Set up your environment variables in a `.env` file:
+
+```bash
+# Never commit this file to version control!
+MIZANPAY_API_KEY=sk_live_your_actual_api_key_here
+```
+
+Then use it in your code:
+
+```typescript
+const mizanpay = new MizanPay({
+  apiKey: process.env.MIZANPAY_API_KEY!
+});
+```
+
+## Managing API Keys
+
+### Viewing Keys
+
+In the dashboard's API Keys tab, you can:
+- See all your projects
+- View all API keys for each project (only prefixes are shown)
+- Check when each key was last used
+- See which keys have been revoked
+
+### Revoking Keys
+
+If a key is compromised:
+1. Go to the API Keys tab
+2. Find the key in your project
+3. Click the revoke button
+4. Generate a new key immediately
+5. Update your application with the new key
+
+### Key Prefixes
+
+API keys follow this format:
+- **Live keys:** `sk_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`
+- Keys are 40+ characters long
+- Only the first 12 characters (prefix) are shown in the dashboard after creation
 
 ## Support
 
@@ -370,3 +415,4 @@ For issues or questions:
 - Visit: [mizan-pay.netlify.app](https://mizan-pay.netlify.app)
 - Check the dashboard for transaction status
 - Review real-time payment notifications using `onPaymentReceived()`
+- Access your API keys in the dashboard under the "API Keys" tab
