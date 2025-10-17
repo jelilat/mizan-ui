@@ -54,9 +54,6 @@ export default function Layout() {
                   <Link to="/docs" className="text-gray-700 hover:text-gray-900 transition-colors font-medium">
                     Docs
                   </Link>
-                  <a href="#" className="text-gray-700 hover:text-gray-900 transition-colors font-medium">
-                    FAQ
-                  </a>
                 </>
               )}
               {!isProtocol && !isDashboard && (
