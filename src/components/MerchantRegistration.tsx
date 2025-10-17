@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Store, Mail, FileText, Loader2 } from 'lucide-react';
+import { Store, Loader2 } from 'lucide-react';
+import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { supabase } from '../lib/supabase';
+import { bnplAbi } from '../abis';
+import { BNPL_CONTRACT_ADDRESS } from '../constants';
 
 interface MerchantRegistrationProps {
   walletAddress: string;
@@ -8,48 +11,51 @@ interface MerchantRegistrationProps {
 }
 
 export default function MerchantRegistration({ walletAddress, onRegistered }: MerchantRegistrationProps) {
-  const [formData, setFormData] = useState({
-    business_name: '',
-    business_email: '',
-    business_description: '',
-  });
-  const [loading, setLoading] = useState(false);
+  const [businessName, setBusinessName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const { writeContract, data: hash, isPending } = useWriteContract();
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
 
+    try {
+      writeContract({
+        address: BNPL_CONTRACT_ADDRESS as `0x${string}`,
+        abi: bnplAbi,
+        functionName: 'registerMerchant',
+        args: [businessName],
+      });
+    } catch (err: any) {
+      console.error('Registration error:', err);
+      setError(err.message || 'Failed to register. Please try again.');
+    }
+  };
+
+  const saveMerchantToDatabase = async (merchantId: number) => {
     try {
       const { error: insertError } = await supabase
         .from('merchants')
         .insert([
           {
             wallet_address: walletAddress,
-            business_name: formData.business_name,
-            business_email: formData.business_email,
-            business_description: formData.business_description,
+            business_name: businessName,
+            merchant_id: merchantId,
           },
         ]);
 
       if (insertError) throw insertError;
-
       onRegistered();
     } catch (err: any) {
-      console.error('Registration error:', err);
-      setError(err.message || 'Failed to register. Please try again.');
-    } finally {
-      setLoading(false);
+      console.error('Database error:', err);
+      setError('Registration successful onchain, but failed to save to database.');
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+  if (isSuccess && hash) {
+    saveMerchantToDatabase(1);
+  }
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -78,51 +84,10 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
                 id="business_name"
                 name="business_name"
                 required
-                value={formData.business_name}
-                onChange={handleChange}
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
                 className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-[#72ae92] focus:ring-4 focus:ring-[#72ae92]/10 outline-none transition-all"
                 placeholder="Enter your business name"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="business_email" className="block text-sm font-semibold text-gray-700 mb-2">
-              Business Email *
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Mail className="w-5 h-5 text-gray-400" />
-              </div>
-              <input
-                type="email"
-                id="business_email"
-                name="business_email"
-                required
-                value={formData.business_email}
-                onChange={handleChange}
-                className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-[#72ae92] focus:ring-4 focus:ring-[#72ae92]/10 outline-none transition-all"
-                placeholder="business@example.com"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="business_description" className="block text-sm font-semibold text-gray-700 mb-2">
-              Business Description
-            </label>
-            <div className="relative">
-              <div className="absolute top-3 left-0 pl-4 pointer-events-none">
-                <FileText className="w-5 h-5 text-gray-400" />
-              </div>
-              <textarea
-                id="business_description"
-                name="business_description"
-                rows={4}
-                value={formData.business_description}
-                onChange={handleChange}
-                className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-[#72ae92] focus:ring-4 focus:ring-[#72ae92]/10 outline-none transition-all resize-none"
-                placeholder="Tell us about your business..."
               />
             </div>
           </div>
@@ -145,13 +110,18 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={isPending || isConfirming}
             className="w-full bg-gradient-to-r from-[#72ae92] to-[#72ae92]/80 text-white py-4 rounded-xl font-semibold text-lg hover:shadow-xl hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            {loading ? (
+            {isPending ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Registering...
+                Confirm in wallet...
+              </>
+            ) : isConfirming ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Registering onchain...
               </>
             ) : (
               'Register as Merchant'

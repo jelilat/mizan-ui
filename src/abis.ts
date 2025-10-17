@@ -297,3 +297,37 @@ export const mizanAbi = [
   },
   { stateMutability: "payable", type: "receive" },
 ];
+
+export const bnplAbi = [
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "merchant", type: "address" },
+      { indexed: false, internalType: "uint256", name: "merchantId", type: "uint256" },
+      { indexed: false, internalType: "string", name: "businessName", type: "string" },
+    ],
+    name: "MerchantRegistered",
+    type: "event",
+  },
+  {
+    inputs: [{ internalType: "string", name: "businessName", type: "string" }],
+    name: "registerMerchant",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "merchant", type: "address" }],
+    name: "getMerchantId",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "merchant", type: "address" }],
+    name: "isMerchant",
+    outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function",
+  },
+];

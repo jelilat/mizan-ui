@@ -4,6 +4,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const isMizanPay = location.pathname === '/mizanpay';
   const isProtocol = location.pathname === '/protocol';
+  const isDashboard = location.pathname === '/dashboard';
 
   return (
     <div className="min-h-screen">
@@ -33,6 +34,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     </button>
                   </Link>
                 </>
+              ) : isDashboard ? (
+                <>
+                  <Link to="/protocol" className="text-gray-700 hover:text-[#72ae92] transition-colors font-medium">
+                    Protocol
+                  </Link>
+                  <Link to="/mizanpay" className="text-gray-700 hover:text-[#72ae92] transition-colors font-medium">
+                    MizanPay
+                  </Link>
+                </>
               ) : (
                 <>
                   <Link to="/protocol" className="text-gray-700 hover:text-amber-600 transition-colors font-medium">
@@ -49,7 +59,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   </a>
                 </>
               )}
-              {!isProtocol && (
+              {!isProtocol && !isDashboard && (
                 <button className={`${isMizanPay ? 'bg-gradient-to-r from-[#72ae92] to-[#72ae92]/80' : 'bg-gradient-to-r from-amber-500 to-teal-500'} text-white px-6 py-2 rounded-full font-semibold hover:shadow-lg hover:scale-105 transition-all`}>
                   Get Started
                 </button>
