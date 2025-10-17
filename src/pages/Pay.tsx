@@ -45,7 +45,7 @@ export default function Pay() {
         const { data: linkData, error: linkError } = await supabase
           .from('payment_links')
           .select('*')
-          .eq('id', linkId)
+          .eq('link_id', linkId)
           .maybeSingle();
 
         if (linkError) throw linkError;
