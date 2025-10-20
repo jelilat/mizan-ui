@@ -7,6 +7,7 @@ import Protocol from "./pages/Protocol";
 import Dashboard from "./pages/Dashboard";
 import Pay from "./pages/Pay";
 import Docs from "./pages/Docs";
+import SDKDemo from "./pages/SDKDemo";
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
         <Routes>
           <Route path="/pay/:linkId" element={<Pay />} />
           <Route path="/docs" element={<Docs />} />
+          <Route path="/sdk-demo" element={<SDKDemo />} />
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/mizanpay" element={<MizanPay />} />

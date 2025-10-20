@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Key, Plus, Copy, CheckCircle, Trash2, Eye, EyeOff, Loader2, Folder } from 'lucide-react';
+import { Key, Plus, Copy, CheckCircle, Trash2, Eye, EyeOff, Loader2, Folder, Code } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
 interface Project {
@@ -24,6 +25,7 @@ interface ProjectManagerProps {
 }
 
 export default function ProjectManager({ merchantId }: ProjectManagerProps) {
+  const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
@@ -281,12 +283,21 @@ export default function ProjectManager({ merchantId }: ProjectManagerProps) {
               </button>
             </div>
           </div>
-          <button
-            onClick={() => setGeneratedKey('')}
-            className="mt-4 w-full bg-gray-900 text-white py-3 rounded-xl font-semibold hover:bg-gray-800 transition-colors"
-          >
-            I've Saved My Key
-          </button>
+          <div className="mt-4 flex gap-3">
+            <button
+              onClick={() => navigate(`/sdk-demo?apiKey=${generatedKey}`)}
+              className="flex-1 bg-[#72ae92] text-white py-3 rounded-xl font-semibold hover:bg-[#5f9278] transition-colors flex items-center justify-center gap-2"
+            >
+              <Code className="w-5 h-5" />
+              Integrate SDK
+            </button>
+            <button
+              onClick={() => setGeneratedKey('')}
+              className="flex-1 bg-gray-900 text-white py-3 rounded-xl font-semibold hover:bg-gray-800 transition-colors"
+            >
+              I've Saved My Key
+            </button>
+          </div>
         </div>
       )}
 
@@ -404,7 +415,7 @@ export default function ProjectManager({ merchantId }: ProjectManagerProps) {
                           : 'border-gray-200'
                       }`}
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-4">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
                             <p className="font-semibold text-gray-900">{key.name}</p>
@@ -419,15 +430,26 @@ export default function ProjectManager({ merchantId }: ProjectManagerProps) {
                             Created {new Date(key.created_at).toLocaleDateString()}
                           </p>
                         </div>
-                        {!key.revoked && (
-                          <button
-                            onClick={() => revokeApiKey(key.id)}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Revoke key"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {!key.revoked && (
+                            <>
+                              <button
+                                onClick={() => navigate(`/sdk-demo?apiKey=${key.key_prefix}`)}
+                                className="p-2 text-[#72ae92] hover:bg-[#72ae92]/10 rounded-lg transition-colors"
+                                title="View SDK integration"
+                              >
+                                <Code className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => revokeApiKey(key.id)}
+                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Revoke key"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
