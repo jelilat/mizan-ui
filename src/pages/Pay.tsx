@@ -1,11 +1,23 @@
-import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { ConnectWallet } from '@coinbase/onchainkit/wallet';
-import { Loader2, CheckCircle, XCircle, ShoppingBag, CreditCard } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { bnplAbi } from '../abis';
-import { BNPL_CONTRACT_ADDRESS } from '../constants';
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import {
+  useAccount,
+  useReadContract,
+  useWriteContract,
+  useWaitForTransactionReceipt,
+} from "wagmi";
+import { ConnectWallet } from "@coinbase/onchainkit/wallet";
+import {
+  Loader2,
+  CheckCircle,
+  XCircle,
+  ShoppingBag,
+  CreditCard,
+} from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { bnplAbi } from "../abis";
+import { BNPL_CONTRACT_ADDRESS, USDC_ADDRESS } from "../constants";
+import { erc20Abi, maxUint256 } from "viem";
 
 interface PaymentLink {
   id: string;
@@ -23,6 +35,7 @@ interface Merchant {
 }
 
 export default function Pay() {
+  const { address } = useAccount();
   const { linkId } = useParams<{ linkId: string }>();
   const { isConnected } = useAccount();
   const [paymentLink, setPaymentLink] = useState<PaymentLink | null>(null);
@@ -31,32 +44,40 @@ export default function Pay() {
   const [error, setError] = useState<string | null>(null);
   const [paymentPlan, setPaymentPlan] = useState(0);
   const { writeContract, data: hash, isPending } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+    hash,
+  });
+
+  const { data: allowance } = useReadContract({
+    address: USDC_ADDRESS,
+    abi: erc20Abi,
+    functionName: "allowance",
+    args: [address as `0x${string}`, BNPL_CONTRACT_ADDRESS as `0x${string}`],
+  });
 
   useEffect(() => {
     const fetchPaymentLink = async () => {
       if (!linkId) {
-        setError('Invalid payment link');
+        setError("Invalid payment link");
         setLoading(false);
         return;
       }
 
       try {
         const { data: linkData, error: linkError } = await supabase
-          .from('payment_links')
-          .select('*')
-          .eq('link_id', linkId)
+          .from("payment_links")
+          .select("*")
+          .eq("link_id", linkId)
           .maybeSingle();
-
         if (linkError) throw linkError;
         if (!linkData) {
-          setError('Payment link not found');
+          setError("Payment link not found");
           setLoading(false);
           return;
         }
 
-        if (linkData.status !== 'active') {
-          setError('This payment link is no longer active');
+        if (linkData.status !== "active") {
+          setError("This payment link is no longer active");
           setLoading(false);
           return;
         }
@@ -64,23 +85,23 @@ export default function Pay() {
         setPaymentLink(linkData);
 
         const { data: merchantData, error: merchantError } = await supabase
-          .from('merchants')
-          .select('id, business_name, merchant_id')
-          .eq('id', linkData.merchant_id)
+          .from("merchants")
+          .select("id, business_name, merchant_id")
+          .eq("id", linkData.merchant_id)
           .maybeSingle();
 
         if (merchantError) throw merchantError;
         if (!merchantData) {
-          setError('Merchant not found');
+          setError("Merchant not found");
           setLoading(false);
           return;
         }
 
         setMerchant(merchantData);
         setLoading(false);
-      } catch (err: any) {
-        console.error('Error fetching payment link:', err);
-        setError(err.message || 'Failed to load payment link');
+      } catch (err: unknown) {
+        console.error("Error fetching payment link:", err);
+        setError((err as Error).message ?? "Failed to load payment link");
         setLoading(false);
       }
     };
@@ -90,19 +111,28 @@ export default function Pay() {
 
   const handlePayment = async () => {
     if (!merchant || !paymentLink) return;
-
     setError(null);
 
+    const amount = paymentLink.amount * 10 ** 6;
     try {
-      writeContract({
-        address: BNPL_CONTRACT_ADDRESS as `0x${string}`,
-        abi: bnplAbi,
-        functionName: 'requestLoan',
-        args: [merchant.merchant_id, paymentLink.amount, paymentPlan],
-      });
-    } catch (err: any) {
-      console.error('Payment error:', err);
-      setError(err.message || 'Failed to process payment');
+      if (allowance! < amount) {
+        writeContract({
+          address: USDC_ADDRESS,
+          abi: erc20Abi,
+          functionName: "approve",
+          args: [BNPL_CONTRACT_ADDRESS, maxUint256],
+        });
+      } else if (allowance && Number(allowance) >= amount) {
+        writeContract({
+          address: BNPL_CONTRACT_ADDRESS as `0x${string}`,
+          abi: bnplAbi,
+          functionName: "depositCollateralAndBorrow",
+          args: [0, paymentPlan, amount],
+        });
+      }
+    } catch (err: unknown) {
+      console.error("Payment error:", err);
+      setError((err as Error).message ?? "Failed to process payment");
     }
   };
 
@@ -124,8 +154,10 @@ export default function Pay() {
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <XCircle className="w-10 h-10 text-red-500" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Payment Link Error</h1>
-          <p className="text-gray-600">{error || 'Something went wrong'}</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            Payment Link Error
+          </h1>
+          <p className="text-gray-600">{error || "Something went wrong"}</p>
         </div>
       </div>
     );
@@ -146,13 +178,19 @@ export default function Pay() {
           <div className="p-8 space-y-6">
             <div className="bg-gray-50 rounded-2xl p-6">
               <p className="text-sm text-gray-600 mb-1">Description</p>
-              <p className="text-lg font-semibold text-gray-900">{paymentLink.description}</p>
+              <p className="text-lg font-semibold text-gray-900">
+                {paymentLink.description}
+              </p>
             </div>
 
             <div className="bg-gradient-to-br from-[#72ae92]/10 to-[#f49065]/10 rounded-2xl p-6 border-2 border-[#72ae92]/20">
               <p className="text-sm text-gray-600 mb-1">Total Amount</p>
               <p className="text-4xl font-bold text-gray-900">
-                ${paymentLink.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                $
+                {paymentLink.amount.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
               </p>
             </div>
 
@@ -166,20 +204,23 @@ export default function Pay() {
                   onClick={() => setPaymentPlan(0)}
                   className={`w-full p-5 rounded-xl border-2 transition-all ${
                     paymentPlan === 0
-                      ? 'border-[#72ae92] bg-[#72ae92]/10 shadow-lg'
-                      : 'border-gray-200 hover:border-gray-300'
+                      ? "border-[#72ae92] bg-[#72ae92]/10 shadow-lg"
+                      : "border-gray-200 hover:border-gray-300"
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="text-left">
                       <p className="text-lg font-bold text-gray-900">Pay Now</p>
-                      <p className="text-sm text-gray-600">Complete payment immediately</p>
+                      <p className="text-sm text-gray-600">
+                        Complete payment immediately
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-2xl font-bold text-[#72ae92]">
-                        ${paymentLink.amount.toLocaleString('en-US', {
+                        $
+                        {paymentLink.amount.toLocaleString("en-US", {
                           minimumFractionDigits: 2,
-                          maximumFractionDigits: 2
+                          maximumFractionDigits: 2,
                         })}
                       </p>
                     </div>
@@ -191,20 +232,25 @@ export default function Pay() {
                   onClick={() => setPaymentPlan(1)}
                   className={`w-full p-5 rounded-xl border-2 transition-all ${
                     paymentPlan === 1
-                      ? 'border-[#72ae92] bg-[#72ae92]/10 shadow-lg'
-                      : 'border-gray-200 hover:border-gray-300'
+                      ? "border-[#72ae92] bg-[#72ae92]/10 shadow-lg"
+                      : "border-gray-200 hover:border-gray-300"
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="text-left">
-                      <p className="text-lg font-bold text-gray-900">30-Day Lump Sum</p>
-                      <p className="text-sm text-gray-600">Pay in full after 30 days</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        30-Day Lump Sum
+                      </p>
+                      <p className="text-sm text-gray-600">
+                        Pay in full after 30 days
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-2xl font-bold text-[#72ae92]">
-                        ${paymentLink.amount.toLocaleString('en-US', {
+                        $
+                        {paymentLink.amount.toLocaleString("en-US", {
                           minimumFractionDigits: 2,
-                          maximumFractionDigits: 2
+                          maximumFractionDigits: 2,
                         })}
                       </p>
                       <p className="text-xs text-gray-500">due in 30 days</p>
@@ -217,20 +263,25 @@ export default function Pay() {
                   onClick={() => setPaymentPlan(2)}
                   className={`w-full p-5 rounded-xl border-2 transition-all ${
                     paymentPlan === 2
-                      ? 'border-[#72ae92] bg-[#72ae92]/10 shadow-lg'
-                      : 'border-gray-200 hover:border-gray-300'
+                      ? "border-[#72ae92] bg-[#72ae92]/10 shadow-lg"
+                      : "border-gray-200 hover:border-gray-300"
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="text-left">
-                      <p className="text-lg font-bold text-gray-900">4 Installments</p>
-                      <p className="text-sm text-gray-600">Pay every 2 weeks over 60 days</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        4 Installments
+                      </p>
+                      <p className="text-sm text-gray-600">
+                        Pay every 2 weeks over 60 days
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-2xl font-bold text-[#72ae92]">
-                        ${(paymentLink.amount / 4).toLocaleString('en-US', {
+                        $
+                        {(paymentLink.amount / 4).toLocaleString("en-US", {
                           minimumFractionDigits: 2,
-                          maximumFractionDigits: 2
+                          maximumFractionDigits: 2,
                         })}
                       </p>
                       <p className="text-xs text-gray-500">per payment</p>
@@ -243,8 +294,12 @@ export default function Pay() {
             {isSuccess ? (
               <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
                 <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
-                <h3 className="text-lg font-bold text-green-900 mb-1">Payment Successful!</h3>
-                <p className="text-sm text-green-700">Your payment has been processed successfully.</p>
+                <h3 className="text-lg font-bold text-green-900 mb-1">
+                  Payment Successful!
+                </h3>
+                <p className="text-sm text-green-700">
+                  Your payment has been processed successfully.
+                </p>
               </div>
             ) : !isConnected ? (
               <div className="space-y-4">
@@ -290,10 +345,13 @@ export default function Pay() {
 
                 <div className="bg-gray-50 rounded-xl p-4">
                   <p className="text-xs text-gray-600 text-center leading-relaxed">
-                    By clicking "Pay with MizanPay", you agree to our terms and conditions.
-                    {paymentPlan === 0 && ' Payment will be processed immediately.'}
-                    {paymentPlan === 1 && ' Full payment due in 30 days.'}
-                    {paymentPlan === 2 && ' Payment split into 4 installments every 2 weeks.'}
+                    By clicking "Pay with MizanPay", you agree to our terms and
+                    conditions.
+                    {paymentPlan === 0 &&
+                      " Payment will be processed immediately."}
+                    {paymentPlan === 1 && " Full payment due in 30 days."}
+                    {paymentPlan === 2 &&
+                      " Payment split into 4 installments every 2 weeks."}
                   </p>
                 </div>
               </>
@@ -303,7 +361,8 @@ export default function Pay() {
 
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
-            Powered by <span className="font-semibold text-[#72ae92]">MizanPay</span>
+            Powered by{" "}
+            <span className="font-semibold text-[#72ae92]">MizanPay</span>
           </p>
         </div>
       </div>

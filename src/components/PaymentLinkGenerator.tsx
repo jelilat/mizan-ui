@@ -1,15 +1,17 @@
-import { useState } from 'react';
-import { Link, Copy, CheckCircle, Loader2 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { useState } from "react";
+import { Link, Copy, CheckCircle, Loader2 } from "lucide-react";
+import { supabase } from "../lib/supabase";
 
 interface PaymentLinkGeneratorProps {
   merchantId: string;
 }
 
-export default function PaymentLinkGenerator({ merchantId }: PaymentLinkGeneratorProps) {
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
-  const [generatedLink, setGeneratedLink] = useState('');
+export default function PaymentLinkGenerator({
+  merchantId,
+}: PaymentLinkGeneratorProps) {
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
+  const [generatedLink, setGeneratedLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,26 +25,26 @@ export default function PaymentLinkGenerator({ merchantId }: PaymentLinkGenerato
       const linkId = crypto.randomUUID().slice(0, 8);
 
       const { error: insertError } = await supabase
-        .from('payment_links')
+        .from("payment_links")
         .insert([
           {
             link_id: linkId,
             merchant_id: merchantId,
             amount: parseFloat(amount),
             description: description,
-            status: 'active'
-          }
+            status: "active",
+          },
         ]);
 
       if (insertError) throw insertError;
 
       const link = `${window.location.origin}/pay/${linkId}`;
       setGeneratedLink(link);
-      setAmount('');
-      setDescription('');
-    } catch (err: any) {
-      console.error('Error generating payment link:', err);
-      setError(err.message || 'Failed to generate payment link');
+      setAmount("");
+      setDescription("");
+    } catch (err: unknown) {
+      console.error("Error generating payment link:", err);
+      setError((err as Error).message || "Failed to generate payment link");
     } finally {
       setLoading(false);
     }
@@ -60,16 +62,23 @@ export default function PaymentLinkGenerator({ merchantId }: PaymentLinkGenerato
         <div className="w-12 h-12 bg-gradient-to-br from-[#72ae92] to-[#f49065] rounded-2xl flex items-center justify-center">
           <Link className="w-6 h-6 text-white" />
         </div>
-        <h3 className="text-2xl font-bold text-gray-900">Generate Payment Link</h3>
+        <h3 className="text-2xl font-bold text-gray-900">
+          Generate Payment Link
+        </h3>
       </div>
 
       <form onSubmit={generateLink} className="space-y-6">
         <div>
-          <label htmlFor="amount" className="block text-sm font-semibold text-gray-700 mb-2">
+          <label
+            htmlFor="amount"
+            className="block text-sm font-semibold text-gray-700 mb-2"
+          >
             Amount
           </label>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">$</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+              $
+            </span>
             <input
               type="number"
               id="amount"
@@ -85,7 +94,10 @@ export default function PaymentLinkGenerator({ merchantId }: PaymentLinkGenerato
         </div>
 
         <div>
-          <label htmlFor="description" className="block text-sm font-semibold text-gray-700 mb-2">
+          <label
+            htmlFor="description"
+            className="block text-sm font-semibold text-gray-700 mb-2"
+          >
             Description
           </label>
           <input
@@ -116,14 +128,16 @@ export default function PaymentLinkGenerator({ merchantId }: PaymentLinkGenerato
               Generating...
             </>
           ) : (
-            'Generate Payment Link'
+            "Generate Payment Link"
           )}
         </button>
       </form>
 
       {generatedLink && (
         <div className="mt-8 p-6 bg-gradient-to-br from-[#72ae92]/5 to-[#f49065]/5 rounded-2xl border-2 border-[#72ae92]/20">
-          <p className="text-sm font-semibold text-gray-700 mb-3">Your Payment Link</p>
+          <p className="text-sm font-semibold text-gray-700 mb-3">
+            Your Payment Link
+          </p>
           <div className="flex items-center gap-3">
             <div className="flex-1 bg-white px-4 py-3 rounded-xl border border-gray-200 overflow-hidden">
               <p className="text-sm text-gray-600 truncate">{generatedLink}</p>

@@ -1,19 +1,24 @@
-import { useState, useEffect } from 'react';
-import { Store, Loader2, CheckCircle } from 'lucide-react';
-import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { bnplAbi } from '../abis';
-import { BNPL_CONTRACT_ADDRESS } from '../constants';
+import { useState, useEffect } from "react";
+import { Store, Loader2, CheckCircle } from "lucide-react";
+import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { bnplAbi } from "../abis";
+import { BNPL_CONTRACT_ADDRESS } from "../constants";
 
 interface MerchantRegistrationProps {
   walletAddress: string;
   onRegistered: () => void;
 }
 
-export default function MerchantRegistration({ walletAddress, onRegistered }: MerchantRegistrationProps) {
-  const [businessName, setBusinessName] = useState('');
+export default function MerchantRegistration({
+  walletAddress,
+  onRegistered,
+}: MerchantRegistrationProps) {
+  const [businessName, setBusinessName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { writeContract, data: hash, isPending } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+    hash,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,12 +28,14 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
       writeContract({
         address: BNPL_CONTRACT_ADDRESS as `0x${string}`,
         abi: bnplAbi,
-        functionName: 'addMerchant',
+        functionName: "addMerchant",
         args: [businessName],
       });
-    } catch (err: any) {
-      console.error('Registration error:', err);
-      setError(err.message || 'Failed to register. Please try again.');
+    } catch (err: unknown) {
+      console.error("Registration error:", err);
+      setError(
+        (err as Error).message || "Failed to register. Please try again."
+      );
     }
   };
 
@@ -47,7 +54,9 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
           <div className="w-20 h-20 bg-gradient-to-br from-[#72ae92] to-[#f49065] rounded-3xl flex items-center justify-center mx-auto mb-6">
             <Store className="w-10 h-10 text-white" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">Become a Merchant</h2>
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">
+            Become a Merchant
+          </h2>
           <p className="text-gray-600">
             Register your business to start accepting MizanPay payments
           </p>
@@ -55,7 +64,10 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label htmlFor="business_name" className="block text-sm font-semibold text-gray-700 mb-2">
+            <label
+              htmlFor="business_name"
+              className="block text-sm font-semibold text-gray-700 mb-2"
+            >
               Business Name *
             </label>
             <div className="relative">
@@ -95,7 +107,9 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
             <div className="bg-green-50 border border-green-200 rounded-xl p-4">
               <div className="flex items-center gap-2 text-green-800">
                 <CheckCircle className="w-5 h-5" />
-                <p className="text-sm font-medium">Registration successful! Redirecting to dashboard...</p>
+                <p className="text-sm font-medium">
+                  Registration successful! Redirecting to dashboard...
+                </p>
               </div>
             </div>
           )}
@@ -121,7 +135,7 @@ export default function MerchantRegistration({ walletAddress, onRegistered }: Me
                 Registration Complete!
               </>
             ) : (
-              'Register as Merchant'
+              "Register as Merchant"
             )}
           </button>
         </form>

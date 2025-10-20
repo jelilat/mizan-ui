@@ -17,10 +17,15 @@ import {
   WalletDropdownDisconnect,
 } from "@coinbase/onchainkit/wallet";
 import { Address, Avatar, Name, Identity } from "@coinbase/onchainkit/identity";
-import { useAccount, useReadContract, useWriteContract } from "wagmi";
+import {
+  useAccount,
+  useReadContract,
+  useWaitForTransactionReceipt,
+  useWriteContract,
+} from "wagmi";
 import { mizanAbi } from "../abis";
 import { MIZAN_PROTOCOL_ADDRESS, USDC_ADDRESS } from "../constants";
-import { erc20Abi } from "viem";
+import { erc20Abi, maxUint256 } from "viem";
 
 interface UserData {
   address: string;
@@ -58,7 +63,10 @@ export default function Protocol() {
     args: [address as `0x${string}`, MIZAN_PROTOCOL_ADDRESS as `0x${string}`],
   });
 
-  const { writeContract } = useWriteContract();
+  const { writeContract, data: hash, isPending } = useWriteContract();
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+    hash,
+  });
 
   // Load user data when wallet connects
   useEffect(() => {
@@ -67,10 +75,10 @@ export default function Protocol() {
       setUserData({
         address: `${address.slice(0, 6)}...${address.slice(-4)}`,
         savingsBalance: 5000,
-        savingsEarned: 125.5,
+        savingsEarned: 0.5,
         borrowedAmount: 2000,
         collateralAmount: 3000,
-        apy: 4.5,
+        apy: 10,
       });
     } else {
       setUserData(null);
@@ -265,7 +273,9 @@ export default function Protocol() {
                   Amount (USDC)
                 </label>
                 <input
-                  onChange={(e) => setStakeAmount(Number(e.target.value))}
+                  onChange={(e) =>
+                    setStakeAmount(Number(e.target.value) * 10 ** 6)
+                  }
                   value={stakeAmount / 10 ** 6}
                   type="number"
                   placeholder="0.00"
@@ -316,17 +326,14 @@ export default function Protocol() {
                       address: USDC_ADDRESS,
                       abi: erc20Abi,
                       functionName: "approve",
-                      args: [
-                        MIZAN_PROTOCOL_ADDRESS,
-                        BigInt(stakeAmount) * BigInt(10 ** 6),
-                      ],
+                      args: [MIZAN_PROTOCOL_ADDRESS, maxUint256],
                     });
                   } else if (allowance && Number(allowance) >= stakeAmount) {
                     writeContract({
                       address: MIZAN_PROTOCOL_ADDRESS,
                       abi: mizanAbi,
                       functionName: "stake",
-                      args: [BigInt(stakeAmount) * BigInt(10 ** 6)],
+                      args: [BigInt(stakeAmount)],
                     });
                   }
                 }}
