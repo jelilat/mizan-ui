@@ -17,12 +17,7 @@ import {
   WalletDropdownDisconnect,
 } from "@coinbase/onchainkit/wallet";
 import { Address, Avatar, Name, Identity } from "@coinbase/onchainkit/identity";
-import {
-  useAccount,
-  useReadContract,
-  useWaitForTransactionReceipt,
-  useWriteContract,
-} from "wagmi";
+import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import { mizanAbi } from "../abis";
 import { MIZAN_PROTOCOL_ADDRESS, USDC_ADDRESS } from "../constants";
 import { erc20Abi, maxUint256 } from "viem";
@@ -63,10 +58,7 @@ export default function Protocol() {
     args: [address as `0x${string}`, MIZAN_PROTOCOL_ADDRESS as `0x${string}`],
   });
 
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
-    hash,
-  });
+  const { writeContract } = useWriteContract();
 
   // Load user data when wallet connects
   useEffect(() => {
@@ -347,7 +339,7 @@ export default function Protocol() {
                     address: MIZAN_PROTOCOL_ADDRESS,
                     abi: mizanAbi,
                     functionName: "unstake",
-                    args: [BigInt(stakeAmount) * BigInt(10 ** 6)],
+                    args: [BigInt(stakeAmount)],
                   });
                 }}
                 className="flex-1 bg-white border-2 border-amber-500 text-amber-600 py-4 rounded-xl font-semibold hover:shadow-lg transition-all"
@@ -396,7 +388,7 @@ export default function Protocol() {
                   address: MIZAN_PROTOCOL_ADDRESS,
                   abi: mizanAbi,
                   functionName: "requestLoan",
-                  args: [BigInt(borrowAmount) * BigInt(10 ** 6)],
+                  args: [BigInt(borrowAmount * 10 ** 6)],
                 });
               }}
               className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 text-white py-4 rounded-xl font-semibold hover:shadow-lg transition-all mb-4"
