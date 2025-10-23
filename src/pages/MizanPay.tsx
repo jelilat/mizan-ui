@@ -1,6 +1,14 @@
-import { ShoppingBag, Zap, Shield, CircleCheck as CheckCircle, Sparkles, TrendingUp, ArrowRight, Link } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import PaymentLinkGenerator from '../components/PaymentLinkGenerator';
+import {
+  ShoppingBag,
+  Zap,
+  Shield,
+  CircleCheck as CheckCircle,
+  Sparkles,
+  TrendingUp,
+  ArrowRight,
+  Link,
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export default function MizanPay() {
   const navigate = useNavigate();
@@ -25,7 +33,8 @@ export default function MizanPay() {
                 </span>
               </h1>
               <p className="text-xl text-gray-600 leading-relaxed">
-                MizanPay lets customers split payments while merchants get paid instantly.
+                MizanPay lets customers split payments while merchants get paid
+                instantly.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <button className="group bg-gradient-to-r from-[#72ae92] to-[#72ae92]/80 text-white px-8 py-4 rounded-full font-semibold text-lg hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center gap-2">
@@ -33,7 +42,7 @@ export default function MizanPay() {
                   <ShoppingBag className="w-5 h-5 group-hover:rotate-12 transition-transform" />
                 </button>
                 <button
-                  onClick={() => navigate('/dashboard')}
+                  onClick={() => navigate("/dashboard")}
                   className="group bg-white text-gray-900 px-8 py-4 rounded-full font-semibold text-lg hover:shadow-xl hover:scale-105 transition-all border-2 border-gray-200 flex items-center justify-center gap-2"
                 >
                   For Merchants
@@ -50,21 +59,33 @@ export default function MizanPay() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">Your Purchase</p>
-                      <p className="text-2xl font-bold text-gray-900">$360.00</p>
+                      <p className="text-2xl font-bold text-gray-900">
+                        $360.00
+                      </p>
                     </div>
                   </div>
                   <div className="space-y-4">
                     <div className="bg-gradient-to-r from-[#72ae92] to-[#f49065]/10 rounded-2xl p-4 border border-[#72ae92]/20">
                       <div className="flex justify-between items-center mb-2">
-                        <span className="text-sm font-medium text-gray-700">4 equal payments</span>
-                        <span className="text-2xl font-bold text-[#72ae92]">$90</span>
+                        <span className="text-sm font-medium text-gray-700">
+                          4 equal payments
+                        </span>
+                        <span className="text-2xl font-bold text-[#72ae92]">
+                          $90
+                        </span>
                       </div>
-                      <p className="text-xs text-gray-500">0% interest · No hidden fees</p>
+                      <p className="text-xs text-gray-500">
+                        0% interest · No hidden fees
+                      </p>
                     </div>
                     <div className="grid grid-cols-4 gap-2">
                       {[1, 2, 3, 4].map((num) => (
                         <div key={num} className="text-center">
-                          <div className={`w-full h-2 rounded-full ${num === 1 ? 'bg-[#72ae92]' : 'bg-gray-200'} mb-1`} />
+                          <div
+                            className={`w-full h-2 rounded-full ${
+                              num === 1 ? "bg-[#72ae92]" : "bg-gray-200"
+                            } mb-1`}
+                          />
                           <p className="text-xs text-gray-500">Week {num}</p>
                         </div>
                       ))}
@@ -86,36 +107,47 @@ export default function MizanPay() {
             <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
               Simple. Fast. <span className="text-[#72ae92]">Fair.</span>
             </h2>
-            <p className="text-xl text-gray-600">Get started in three easy steps</p>
+            <p className="text-xl text-gray-600">
+              Get started in three easy steps
+            </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
             {[
               {
                 icon: CheckCircle,
-                title: 'Choose MizanPay at Checkout',
-                description: 'Select MizanPay as your payment method at any partner store. Available online and in-app.',
-                color: 'from-[#72ae92] to-[#72ae92]/80',
+                title: "Choose MizanPay at Checkout",
+                description:
+                  "Select MizanPay as your payment method at any partner store. Available online and in-app.",
+                color: "from-[#72ae92] to-[#72ae92]/80",
               },
               {
                 icon: Zap,
-                title: 'Get Approved Instantly',
-                description: 'Our smart approval system works in seconds. No lengthy forms, no waiting around.',
-                color: 'from-[#f49065] to-[#f49065]/80',
+                title: "Get Approved Instantly",
+                description:
+                  "Our smart approval system works in seconds. No lengthy forms, no waiting around.",
+                color: "from-[#f49065] to-[#f49065]/80",
               },
               {
                 icon: Shield,
-                title: 'Pay Over Time, Zero Interest',
-                description: 'Split your purchase into 4 equal payments. No interest, no hidden fees, no surprises.',
-                color: 'from-[#72ae92] to-[#f49065]',
+                title: "Pay Over Time, Zero Interest",
+                description:
+                  "Split your purchase into 4 equal payments. No interest, no hidden fees, no surprises.",
+                color: "from-[#72ae92] to-[#f49065]",
               },
             ].map((step, idx) => (
               <div key={idx} className="group">
                 <div className="bg-gradient-to-br from-gray-50 to-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all hover:-translate-y-2 border border-gray-100 h-full">
-                  <div className={`w-16 h-16 bg-gradient-to-br ${step.color} rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg`}>
+                  <div
+                    className={`w-16 h-16 bg-gradient-to-br ${step.color} rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg`}
+                  >
                     <step.icon className="w-8 h-8 text-white" />
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-3">{step.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">{step.description}</p>
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">
+                    {step.title}
+                  </h3>
+                  <p className="text-gray-600 leading-relaxed">
+                    {step.description}
+                  </p>
                 </div>
               </div>
             ))}
@@ -124,7 +156,10 @@ export default function MizanPay() {
       </section>
 
       {/* Merchant Section */}
-      <section id="merchants" className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-[#72ae92]/5 to-white">
+      <section
+        id="merchants"
+        className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-[#72ae92]/5 to-white"
+      >
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="order-2 lg:order-1">
@@ -133,21 +168,27 @@ export default function MizanPay() {
                   <div className="flex items-center justify-between p-4 bg-gradient-to-r from-[#72ae92]/10 to-[#f49065]/10 rounded-2xl border border-[#72ae92]/20">
                     <div>
                       <p className="text-sm text-gray-600">Potential Lift</p>
-                      <p className="text-lg font-bold text-gray-900">Higher Cart Value</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        Higher Cart Value
+                      </p>
                     </div>
                     <TrendingUp className="w-8 h-8 text-[#72ae92]" />
                   </div>
                   <div className="flex items-center justify-between p-4 bg-gradient-to-r from-[#f49065]/10 to-[#72ae92]/10 rounded-2xl border border-[#f49065]/20">
                     <div>
                       <p className="text-sm text-gray-600">Expected Benefit</p>
-                      <p className="text-lg font-bold text-gray-900">More Conversions</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        More Conversions
+                      </p>
                     </div>
                     <Zap className="w-8 h-8 text-[#f49065]" />
                   </div>
                   <div className="flex items-center justify-between p-4 bg-gradient-to-r from-[#72ae92]/10 to-[#f49065]/10 rounded-2xl border border-[#72ae92]/20">
                     <div>
                       <p className="text-sm text-gray-600">Our Promise</p>
-                      <p className="text-lg font-bold text-gray-900">Zero Risk</p>
+                      <p className="text-lg font-bold text-gray-900">
+                        Zero Risk
+                      </p>
                     </div>
                     <Shield className="w-8 h-8 text-[#72ae92]" />
                   </div>
@@ -161,26 +202,34 @@ export default function MizanPay() {
                 <span className="text-[#72ae92]">Get Paid Instantly.</span>
               </h2>
               <p className="text-xl text-gray-600 leading-relaxed">
-                Offer instalments to customers while receiving the full payment upfront. Boost conversions, increase cart values, and grow your business with zero risk.
+                Offer instalments to customers while receiving the full payment
+                upfront. Boost conversions, increase cart values, and grow your
+                business with zero risk.
               </p>
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-[#72ae92] rounded-full flex items-center justify-center flex-shrink-0 mt-1">
                     <CheckCircle className="w-4 h-4 text-white" />
                   </div>
-                  <p className="text-gray-700">Full payment upfront, no risk of defaults</p>
+                  <p className="text-gray-700">
+                    Full payment upfront, no risk of defaults
+                  </p>
                 </div>
                 <div className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-[#72ae92] rounded-full flex items-center justify-center flex-shrink-0 mt-1">
                     <CheckCircle className="w-4 h-4 text-white" />
                   </div>
-                  <p className="text-gray-700">Easy integration with your existing checkout</p>
+                  <p className="text-gray-700">
+                    Easy integration with your existing checkout
+                  </p>
                 </div>
                 <div className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-[#72ae92] rounded-full flex items-center justify-center flex-shrink-0 mt-1">
                     <CheckCircle className="w-4 h-4 text-white" />
                   </div>
-                  <p className="text-gray-700">Transparent pricing, no hidden costs</p>
+                  <p className="text-gray-700">
+                    Transparent pricing, no hidden costs
+                  </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-4">
@@ -189,7 +238,7 @@ export default function MizanPay() {
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </button>
                 <button
-                  onClick={() => navigate('/dashboard')}
+                  onClick={() => navigate("/dashboard")}
                   className="group bg-white border-2 border-[#72ae92] text-[#72ae92] px-8 py-4 rounded-full font-semibold text-lg hover:shadow-xl hover:scale-105 transition-all flex items-center gap-2"
                 >
                   <Link className="w-5 h-5" />
@@ -214,7 +263,7 @@ export default function MizanPay() {
           </div>
           <PaymentLinkGenerator merchantId="" />
         </div>
-      </section> */} 
+      </section> */}
 
       {/* Ethical Promise Section */}
       <section id="promise" className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
@@ -230,16 +279,23 @@ export default function MizanPay() {
             <span className="text-[#72ae92]">Just Fairness.</span>
           </h2>
           <p className="text-xl text-gray-600 leading-relaxed mb-12 max-w-3xl mx-auto">
-            MizanPay is built on real commerce — not debt. We believe in making shopping accessible without trapping customers in cycles of interest and fees. Fair payments for everyone.
+            MizanPay is built on real commerce — not debt. We believe in making
+            shopping accessible without trapping customers in cycles of interest
+            and fees. Fair payments for everyone.
           </p>
           <div className="grid md:grid-cols-3 gap-8 mt-12">
             {[
-              { label: '0% Interest', description: 'Always' },
-              { label: 'No Late Fees', description: 'Ever' },
-              { label: 'No Hidden Costs', description: 'Guaranteed' },
+              { label: "0% Interest", description: "Always" },
+              { label: "No Late Fees", description: "Ever" },
+              { label: "No Hidden Costs", description: "Guaranteed" },
             ].map((item, idx) => (
-              <div key={idx} className="bg-gradient-to-br from-gray-50 to-white rounded-2xl p-6 border-2 border-[#72ae92]/20">
-                <p className="text-3xl font-bold text-[#72ae92] mb-2">{item.label}</p>
+              <div
+                key={idx}
+                className="bg-gradient-to-br from-gray-50 to-white rounded-2xl p-6 border-2 border-[#72ae92]/20"
+              >
+                <p className="text-3xl font-bold text-[#72ae92] mb-2">
+                  {item.label}
+                </p>
                 <p className="text-gray-600 font-medium">{item.description}</p>
               </div>
             ))}
@@ -257,7 +313,8 @@ export default function MizanPay() {
             to Your Customers
           </h2>
           <p className="text-xl text-white/90 mb-10 leading-relaxed">
-            Be among the first merchants to offer ethical, interest-free payments
+            Be among the first merchants to offer ethical, interest-free
+            payments
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button className="group bg-white text-[#72ae92] px-8 py-4 rounded-full font-semibold text-lg hover:shadow-2xl hover:scale-105 transition-all flex items-center justify-center gap-2">

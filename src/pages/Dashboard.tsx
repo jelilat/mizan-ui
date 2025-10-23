@@ -1,11 +1,25 @@
-import { useState, useEffect } from 'react';
-import { useAccount } from 'wagmi';
-import { ConnectWallet, Wallet as OnchainWallet } from '@coinbase/onchainkit/wallet';
-import { Store, DollarSign, ShoppingBag, TrendingUp, Clock, CheckCircle, XCircle, CreditCard, Wallet, Key } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import MerchantRegistration from '../components/MerchantRegistration';
-import PaymentLinkGenerator from '../components/PaymentLinkGenerator';
-import ProjectManager from '../components/ProjectManager';
+import { useState, useEffect } from "react";
+import { useAccount } from "wagmi";
+import {
+  ConnectWallet,
+  Wallet as OnchainWallet,
+} from "@coinbase/onchainkit/wallet";
+import {
+  Store,
+  DollarSign,
+  ShoppingBag,
+  TrendingUp,
+  Clock,
+  CheckCircle,
+  XCircle,
+  CreditCard,
+  Wallet,
+  Key,
+} from "lucide-react";
+import { supabase } from "../lib/supabase";
+import MerchantRegistration from "../components/MerchantRegistration";
+import PaymentLinkGenerator from "../components/PaymentLinkGenerator";
+import ProjectManager from "../components/ProjectManager";
 
 interface Merchant {
   id: string;
@@ -16,32 +30,27 @@ interface Merchant {
   merchant_id: number;
 }
 
-interface Transaction {
-  id: string;
-  customer_wallet_address: string;
-  amount: number;
-  installments: number;
-  status: string;
-  created_at: string;
-  transaction_hash: string;
-}
-
 interface Loan {
   id: string;
-  amount: number;
+  borrower: string;
+  loan_amount: number;
+  repaid_amount: number;
   installments_remaining: number;
   total_installments: number;
   next_payment_date: string;
-  status: string;
+  repaid: boolean;
+  created_at: string;
 }
 
 export default function Dashboard() {
   const { address, isConnected } = useAccount();
   const [merchant, setMerchant] = useState<Merchant | null>(null);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<Loan[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'merchant' | 'loans' | 'api'>('merchant');
+  const [activeTab, setActiveTab] = useState<"merchant" | "loans" | "api">(
+    "merchant"
+  );
 
   useEffect(() => {
     if (isConnected && address) {
@@ -59,19 +68,19 @@ export default function Dashboard() {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from('merchants')
-        .select('*')
-        .eq('wallet_address', address)
+        .from("merchants")
+        .select("*")
+        .eq("wallet_address", address)
         .maybeSingle();
 
       if (error) throw error;
 
       if (data) {
         setMerchant(data);
-        loadTransactions(data.id);
+        loadTransactions(data.merchant_id);
       }
     } catch (error) {
-      console.error('Error checking merchant status:', error);
+      console.error("Error checking merchant status:", error);
     } finally {
       setLoading(false);
     }
@@ -80,21 +89,33 @@ export default function Dashboard() {
   const loadTransactions = async (merchantId: string) => {
     try {
       const { data, error } = await supabase
-        .from('merchant_transactions')
-        .select('*')
-        .eq('merchant_id', merchantId)
-        .order('created_at', { ascending: false })
+        .from("bnpl_loans")
+        .select("*")
+        .eq("merchant_id", merchantId)
+        .order("created_at", { ascending: false })
         .limit(10);
 
       if (error) throw error;
       setTransactions(data || []);
     } catch (error) {
-      console.error('Error loading transactions:', error);
+      console.error("Error loading transactions:", error);
     }
   };
 
   const loadLoans = async () => {
-    setLoans([]);
+    try {
+      const { data, error } = await supabase
+        .from("bnpl_loans")
+        .select("*")
+        .eq("borrower", address)
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      setLoans(data || []);
+    } catch (error) {
+      console.error("Error loading loans:", error);
+    }
   };
 
   const handleMerchantRegistered = () => {
@@ -103,11 +124,11 @@ export default function Dashboard() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'completed':
+      case "completed":
         return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case 'pending':
+      case "pending":
         return <Clock className="w-5 h-5 text-yellow-500" />;
-      case 'failed':
+      case "failed":
         return <XCircle className="w-5 h-5 text-red-500" />;
       default:
         return <Clock className="w-5 h-5 text-gray-500" />;
@@ -116,14 +137,14 @@ export default function Dashboard() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'completed':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'failed':
-        return 'bg-red-100 text-red-800 border-red-200';
+      case "completed":
+        return "bg-green-100 text-green-800 border-green-200";
+      case "pending":
+        return "bg-yellow-100 text-yellow-800 border-yellow-200";
+      case "failed":
+        return "bg-red-100 text-red-800 border-red-200";
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
 
@@ -135,7 +156,9 @@ export default function Dashboard() {
             <div className="w-20 h-20 bg-gradient-to-br from-[#72ae92] to-[#f49065] rounded-3xl flex items-center justify-center mx-auto mb-6">
               <Store className="w-10 h-10 text-white" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 text-center">Connect Wallet</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4 text-center">
+              Connect Wallet
+            </h2>
             <p className="text-gray-600 mb-6 text-center">
               Connect your wallet to access your merchant dashboard
             </p>
@@ -162,7 +185,10 @@ export default function Dashboard() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-white via-gray-50 to-[#72ae92]/5 pt-32 px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto">
-          <MerchantRegistration walletAddress={address} onRegistered={handleMerchantRegistered} />
+          <MerchantRegistration
+            walletAddress={address}
+            onRegistered={handleMerchantRegistered}
+          />
         </div>
       </div>
     );
@@ -178,7 +204,9 @@ export default function Dashboard() {
                 <Store className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="font-bold text-gray-900">{merchant?.business_name}</h3>
+                <h3 className="font-bold text-gray-900">
+                  {merchant?.business_name}
+                </h3>
                 <p className="text-xs text-gray-500 font-mono">
                   {address?.slice(0, 6)}...{address?.slice(-4)}
                 </p>
@@ -187,37 +215,37 @@ export default function Dashboard() {
 
             <div className="space-y-2 mb-8">
               <button
-                onClick={() => setActiveTab('merchant')}
+                onClick={() => setActiveTab("merchant")}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
-                  activeTab === 'merchant'
-                    ? 'bg-[#72ae92] text-white shadow-lg'
-                    : 'text-gray-600 hover:bg-gray-50'
+                  activeTab === "merchant"
+                    ? "bg-[#72ae92] text-white shadow-lg"
+                    : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
                 <ShoppingBag className="w-5 h-5" />
                 Merchant
               </button>
               <button
-                onClick={() => setActiveTab('api')}
+                onClick={() => setActiveTab("loans")}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
-                  activeTab === 'api'
-                    ? 'bg-[#72ae92] text-white shadow-lg'
-                    : 'text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                <Key className="w-5 h-5" />
-                API Keys
-              </button>
-              <button
-                onClick={() => setActiveTab('loans')}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
-                  activeTab === 'loans'
-                    ? 'bg-[#72ae92] text-white shadow-lg'
-                    : 'text-gray-600 hover:bg-gray-50'
+                  activeTab === "loans"
+                    ? "bg-[#72ae92] text-white shadow-lg"
+                    : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
                 <CreditCard className="w-5 h-5" />
                 My Loans
+              </button>
+              <button
+                onClick={() => setActiveTab("api")}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${
+                  activeTab === "api"
+                    ? "bg-[#72ae92] text-white shadow-lg"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                <Key className="w-5 h-5" />
+                API Keys
               </button>
             </div>
           </div>
@@ -229,7 +257,14 @@ export default function Dashboard() {
                 <p className="text-sm opacity-90">Total Earnings</p>
               </div>
               <p className="text-3xl font-bold">
-                ${merchant?.total_earnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                $
+                {(merchant?.total_earnings
+                  ? merchant.total_earnings / 10 ** 6
+                  : 0
+                ).toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
               </p>
             </div>
 
@@ -244,11 +279,15 @@ export default function Dashboard() {
         </aside>
 
         <main className="flex-1 pt-24 px-8">
-          {activeTab === 'merchant' ? (
+          {activeTab === "merchant" ? (
             <div className="max-w-6xl mx-auto space-y-8 pb-12">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">Merchant Dashboard</h1>
-                <p className="text-gray-600">Manage your business and track payments</p>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  Merchant Dashboard
+                </h1>
+                <p className="text-gray-600">
+                  Manage your business and track payments
+                </p>
               </div>
 
               <div className="grid md:grid-cols-3 gap-6">
@@ -260,7 +299,14 @@ export default function Dashboard() {
                   </div>
                   <p className="text-gray-600 text-sm mb-1">Total Earnings</p>
                   <p className="text-3xl font-bold text-gray-900">
-                    ${merchant?.total_earnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    $
+                    {(merchant?.total_earnings
+                      ? merchant.total_earnings / 10 ** 6
+                      : 0
+                    ).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </p>
                 </div>
 
@@ -270,8 +316,12 @@ export default function Dashboard() {
                       <ShoppingBag className="w-6 h-6 text-[#f49065]" />
                     </div>
                   </div>
-                  <p className="text-gray-600 text-sm mb-1">Total Transactions</p>
-                  <p className="text-3xl font-bold text-gray-900">{merchant?.total_transactions}</p>
+                  <p className="text-gray-600 text-sm mb-1">
+                    Total Transactions
+                  </p>
+                  <p className="text-3xl font-bold text-gray-900">
+                    {transactions.length}
+                  </p>
                 </div>
 
                 <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
@@ -282,28 +332,42 @@ export default function Dashboard() {
                   </div>
                   <p className="text-gray-600 text-sm mb-1">Average Order</p>
                   <p className="text-3xl font-bold text-gray-900">
-                    ${merchant && merchant.total_transactions > 0
-                      ? (merchant.total_earnings / merchant.total_transactions).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                      : '0.00'}
+                    $
+                    {merchant && transactions.length > 0
+                      ? (
+                          (merchant?.total_earnings / 10 ** 6 || 0) /
+                          transactions.length
+                        ).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
+                      : "0.00"}
                   </p>
                 </div>
               </div>
 
               <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-8">
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Generate Payment Link</h3>
-                <PaymentLinkGenerator merchantId={merchant?.id || ''} />
+                <h3 className="text-xl font-bold text-gray-900 mb-6">
+                  Generate Payment Link
+                </h3>
+                <PaymentLinkGenerator merchantId={merchant?.id || ""} />
               </div>
 
               <div className="bg-white rounded-2xl shadow-lg border border-gray-100">
                 <div className="p-6 border-b border-gray-100">
-                  <h3 className="text-xl font-bold text-gray-900">Recent Transactions</h3>
+                  <h3 className="text-xl font-bold text-gray-900">
+                    Recent Transactions
+                  </h3>
                 </div>
                 <div className="overflow-x-auto">
                   {transactions.length === 0 ? (
                     <div className="p-12 text-center">
                       <ShoppingBag className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                       <p className="text-gray-500">No transactions yet</p>
-                      <p className="text-sm text-gray-400 mt-2">Your transactions will appear here once customers make purchases</p>
+                      <p className="text-sm text-gray-400 mt-2">
+                        Your transactions will appear here once customers make
+                        purchases
+                      </p>
                     </div>
                   ) : (
                     <table className="w-full">
@@ -319,35 +383,47 @@ export default function Dashboard() {
                             Amount
                           </th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Installments
-                          </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Status
                           </th>
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
                         {transactions.map((transaction) => (
-                          <tr key={transaction.id} className="hover:bg-gray-50 transition-colors">
+                          <tr
+                            key={transaction.id}
+                            className="hover:bg-gray-50 transition-colors"
+                          >
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {new Date(transaction.created_at).toLocaleDateString()}
+                              {new Date(
+                                transaction.created_at
+                              ).toLocaleDateString()}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-mono">
-                              {transaction.customer_wallet_address
-                                ? `${transaction.customer_wallet_address.slice(0, 6)}...${transaction.customer_wallet_address.slice(-4)}`
-                                : 'N/A'}
+                              {transaction.borrower
+                                ? `${transaction.borrower.slice(
+                                    0,
+                                    6
+                                  )}...${transaction.borrower.slice(-4)}`
+                                : "N/A"}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                              ${transaction.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                              {transaction.installments}x
+                              $
+                              {transaction.loan_amount.toLocaleString("en-US", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex items-center gap-2">
-                                {getStatusIcon(transaction.status)}
-                                <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(transaction.status)}`}>
-                                  {transaction.status}
+                                {getStatusIcon(
+                                  transaction.repaid ? "completed" : "pending"
+                                )}
+                                <span
+                                  className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
+                                    transaction.repaid ? "completed" : "pending"
+                                  )}`}
+                                >
+                                  {transaction.repaid ? "Completed" : "Pending"}
                                 </span>
                               </div>
                             </td>
@@ -359,27 +435,91 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
-          ) : activeTab === 'api' ? (
+          ) : activeTab === "api" ? (
             <div className="max-w-6xl mx-auto space-y-8 pb-12">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">API Keys & Projects</h1>
-                <p className="text-gray-600">Manage your SDK authentication and projects</p>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  API Keys & Projects
+                </h1>
+                <p className="text-gray-600">
+                  Manage your SDK authentication and projects
+                </p>
               </div>
-              <ProjectManager merchantId={merchant?.id || ''} />
+              <ProjectManager merchantId={merchant?.id || ""} />
             </div>
           ) : (
             <div className="max-w-6xl mx-auto space-y-8 pb-12">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">My Loans</h1>
-                <p className="text-gray-600">Track your BNPL loans and payment schedules</p>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  My Loans
+                </h1>
+                <p className="text-gray-600">
+                  Track your BNPL loans and payment schedules
+                </p>
               </div>
 
               <div className="bg-white rounded-2xl shadow-lg border border-gray-100">
-                <div className="p-12 text-center">
-                  <CreditCard className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                  <p className="text-gray-500">No active loans</p>
-                  <p className="text-sm text-gray-400 mt-2">Your BNPL loans will appear here</p>
-                </div>
+                {loans.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <CreditCard className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500">No active loans</p>
+                    <p className="text-sm text-gray-400 mt-2">
+                      Your BNPL loans will appear here
+                    </p>
+                  </div>
+                ) : (
+                  <table className="w-full">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Date
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Amount
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Repaid Amount
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {loans.map((loan) => (
+                        <tr
+                          key={loan.id}
+                          className="hover:bg-gray-50 transition-colors"
+                        >
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {new Date(loan.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {(loan.loan_amount / 10 ** 6).toLocaleString(
+                              "en-US",
+                              {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              }
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {(loan.repaid_amount / 10 ** 6).toLocaleString(
+                              "en-US",
+                              {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              }
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {loan.repaid ? "Repaid" : "Pending"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
           )}

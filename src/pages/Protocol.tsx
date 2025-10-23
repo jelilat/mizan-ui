@@ -17,7 +17,12 @@ import {
   WalletDropdownDisconnect,
 } from "@coinbase/onchainkit/wallet";
 import { Address, Avatar, Name, Identity } from "@coinbase/onchainkit/identity";
-import { useAccount, useReadContract, useWriteContract } from "wagmi";
+import {
+  useAccount,
+  useReadContract,
+  useWaitForTransactionReceipt,
+  useWriteContract,
+} from "wagmi";
 import { mizanAbi } from "../abis";
 import { MIZAN_PROTOCOL_ADDRESS, USDC_ADDRESS } from "../constants";
 import { erc20Abi, maxUint256 } from "viem";
@@ -58,7 +63,10 @@ export default function Protocol() {
     args: [address as `0x${string}`, MIZAN_PROTOCOL_ADDRESS as `0x${string}`],
   });
 
-  const { writeContract } = useWriteContract();
+  const { writeContract, data: hash, isPending } = useWriteContract();
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+    hash,
+  });
 
   // Load user data when wallet connects
   useEffect(() => {
@@ -227,7 +235,7 @@ export default function Protocol() {
 
           <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm text-gray-600">Collateral</p>
+              <p className="text-sm text-gray-600">Available</p>
               <Shield className="w-5 h-5 text-gray-500" />
             </div>
             <p className="text-3xl font-bold text-gray-900">
@@ -239,7 +247,7 @@ export default function Protocol() {
                   ).toLocaleString()
                 : 0}
             </p>
-            <p className="text-sm text-green-600 mt-1">Healthy ratio</p>
+            {/* <p className="text-sm text-green-600 mt-1">Healthy ratio</p> */}
           </div>
         </div>
 
@@ -348,12 +356,12 @@ export default function Protocol() {
               </button>
             </div>
 
-            <div className="mt-6 p-4 bg-amber-50 rounded-xl">
+            {/* <div className="mt-6 p-4 bg-amber-50 rounded-xl">
               <p className="text-sm text-gray-700">
                 <span className="font-semibold">Estimated earnings:</span> $0.00
                 per day
               </p>
-            </div>
+            </div> */}
           </div>
 
           {/* Borrowing Section */}
@@ -396,7 +404,7 @@ export default function Protocol() {
               Borrow USDC
             </button>
 
-            <div className="mt-6 p-4 bg-teal-50 rounded-xl">
+            {/* <div className="mt-6 p-4 bg-teal-50 rounded-xl">
               <p className="text-sm text-gray-700 mb-2">
                 <span className="font-semibold">Collateral Ratio:</span> 150%
                 (Healthy)
@@ -404,7 +412,7 @@ export default function Protocol() {
               <p className="text-xs text-gray-600">
                 Minimum ratio: 110% · Liquidation at 110%
               </p>
-            </div>
+            </div> */}
           </div>
         </div>
 
@@ -440,7 +448,9 @@ export default function Protocol() {
                 <button
                   onClick={() =>
                     setBorrowAmount(
-                      borrowedAmount ? (Number(borrowedAmount) * 0.25) / 10 ** 6 : 0
+                      borrowedAmount
+                        ? (Number(borrowedAmount) * 0.25) / 10 ** 6
+                        : 0
                     )
                   }
                   className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors"
@@ -450,7 +460,9 @@ export default function Protocol() {
                 <button
                   onClick={() =>
                     setBorrowAmount(
-                      borrowedAmount ? (Number(borrowedAmount) * 0.5) / 10 ** 6 : 0
+                      borrowedAmount
+                        ? (Number(borrowedAmount) * 0.5) / 10 ** 6
+                        : 0
                     )
                   }
                   className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors"
@@ -460,7 +472,9 @@ export default function Protocol() {
                 <button
                   onClick={() =>
                     setBorrowAmount(
-                      borrowedAmount ? (Number(borrowedAmount) * 0.75) / 10 ** 6 : 0
+                      borrowedAmount
+                        ? (Number(borrowedAmount) * 0.75) / 10 ** 6
+                        : 0
                     )
                   }
                   className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors"
@@ -488,7 +502,10 @@ export default function Protocol() {
                       functionName: "approve",
                       args: [MIZAN_PROTOCOL_ADDRESS, maxUint256],
                     });
-                  } else if (allowance && Number(allowance) >= borrowAmount * 10 ** 6) {
+                  } else if (
+                    allowance &&
+                    Number(allowance) >= borrowAmount * 10 ** 6
+                  ) {
                     writeContract({
                       address: MIZAN_PROTOCOL_ADDRESS,
                       abi: mizanAbi,
@@ -519,12 +536,6 @@ export default function Protocol() {
                   {borrowedAmount
                     ? (Number(borrowedAmount) / 10 ** 6).toLocaleString()
                     : 0}
-                </p>
-              </div>
-              <div className="p-4 bg-emerald-50 rounded-xl">
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold">Repaying:</span> Reduces your
-                  borrowed amount and improves your collateral ratio
                 </p>
               </div>
             </div>
