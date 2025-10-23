@@ -388,16 +388,6 @@ export default function Protocol() {
                   className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-teal-500 focus:outline-none text-lg"
                 />
               </div>
-              {/* <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Collateral (ETH)
-                </label>
-                <input
-                  type="number"
-                  placeholder="0.00"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-teal-500 focus:outline-none text-lg"
-                />
-              </div> */}
             </div>
 
             <button
@@ -409,7 +399,7 @@ export default function Protocol() {
                   args: [BigInt(borrowAmount) * BigInt(10 ** 6)],
                 });
               }}
-              className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 text-white py-4 rounded-xl font-semibold hover:shadow-lg transition-all"
+              className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 text-white py-4 rounded-xl font-semibold hover:shadow-lg transition-all mb-4"
             >
               Borrow USDC
             </button>
@@ -422,6 +412,129 @@ export default function Protocol() {
               <p className="text-xs text-gray-600">
                 Minimum ratio: 110% · Liquidation at 110%
               </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Loan Repayment Section */}
+        <div className="bg-white rounded-3xl shadow-xl p-8 border border-gray-100 mb-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-green-500 rounded-xl flex items-center justify-center">
+              <ArrowUpRight className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Repay Loan</h2>
+              <p className="text-sm text-gray-600">
+                Pay back your borrowed amount
+              </p>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Repayment Amount (USDC)
+                </label>
+                <input
+                  onChange={(e) => setBorrowAmount(Number(e.target.value))}
+                  value={borrowAmount}
+                  type="number"
+                  placeholder="0.00"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-emerald-500 focus:outline-none text-lg"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() =>
+                    setBorrowAmount(
+                      borrowedAmount ? (Number(borrowedAmount) * 0.25) / 10 ** 6 : 0
+                    )
+                  }
+                  className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+                >
+                  25%
+                </button>
+                <button
+                  onClick={() =>
+                    setBorrowAmount(
+                      borrowedAmount ? (Number(borrowedAmount) * 0.5) / 10 ** 6 : 0
+                    )
+                  }
+                  className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+                >
+                  50%
+                </button>
+                <button
+                  onClick={() =>
+                    setBorrowAmount(
+                      borrowedAmount ? (Number(borrowedAmount) * 0.75) / 10 ** 6 : 0
+                    )
+                  }
+                  className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+                >
+                  75%
+                </button>
+                <button
+                  onClick={() =>
+                    setBorrowAmount(
+                      borrowedAmount ? Number(borrowedAmount) / 10 ** 6 : 0
+                    )
+                  }
+                  className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+                >
+                  Max
+                </button>
+              </div>
+              <button
+                onClick={() => {
+                  const repayAmountInUSDC = BigInt(borrowAmount * 10 ** 6);
+                  if (allowance! < repayAmountInUSDC) {
+                    writeContract({
+                      address: USDC_ADDRESS,
+                      abi: erc20Abi,
+                      functionName: "approve",
+                      args: [MIZAN_PROTOCOL_ADDRESS, maxUint256],
+                    });
+                  } else if (allowance && Number(allowance) >= borrowAmount * 10 ** 6) {
+                    writeContract({
+                      address: MIZAN_PROTOCOL_ADDRESS,
+                      abi: mizanAbi,
+                      functionName: "repayLoan",
+                      args: [BigInt(borrowAmount * 10 ** 6)],
+                    });
+                  }
+                }}
+                disabled={isPending || isConfirming}
+                className="w-full bg-gradient-to-r from-emerald-500 to-green-500 text-white py-4 rounded-xl font-semibold hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isPending || isConfirming ? "Processing..." : "Repay Loan"}
+              </button>
+              {isSuccess && (
+                <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <p className="text-sm text-green-700 font-medium">
+                    Transaction successful!
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              <div className="p-4 bg-gradient-to-br from-gray-50 to-white rounded-xl border border-gray-200">
+                <p className="text-sm text-gray-600 mb-1">Outstanding Loan</p>
+                <p className="text-3xl font-bold text-gray-900">
+                  $
+                  {borrowedAmount
+                    ? (Number(borrowedAmount) / 10 ** 6).toLocaleString()
+                    : 0}
+                </p>
+              </div>
+              <div className="p-4 bg-emerald-50 rounded-xl">
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold">Repaying:</span> Reduces your
+                  borrowed amount and improves your collateral ratio
+                </p>
+              </div>
             </div>
           </div>
         </div>
