@@ -408,7 +408,7 @@ export default function Dashboard() {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                               $
-                              {transaction.loan_amount.toLocaleString("en-US", {
+                              {(transaction.loan_amount / 10 ** 6).toLocaleString("en-US", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}
