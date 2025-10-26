@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bnplAbi } from "../abis";
-import { BNPL_CONTRACT_ADDRESS, USDC_ADDRESS } from "../constants";
+import { BNPL_CONTRACT_ADDRESS, PYUSD_ADDRESS } from "../constants";
 import { erc20Abi, maxUint256 } from "viem";
 
 interface PaymentLink {
@@ -49,7 +49,7 @@ export default function Pay() {
   });
 
   const { data: allowance } = useReadContract({
-    address: USDC_ADDRESS,
+    address: PYUSD_ADDRESS,
     abi: erc20Abi,
     functionName: "allowance",
     args: [address as `0x${string}`, BNPL_CONTRACT_ADDRESS as `0x${string}`],
@@ -117,7 +117,7 @@ export default function Pay() {
     try {
       if (allowance! < amount) {
         writeContract({
-          address: USDC_ADDRESS,
+          address: PYUSD_ADDRESS,
           abi: erc20Abi,
           functionName: "approve",
           args: [BNPL_CONTRACT_ADDRESS, maxUint256],

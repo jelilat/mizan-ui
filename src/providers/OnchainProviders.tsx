@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { OnchainKitProvider } from "@coinbase/onchainkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider, createConfig, http } from "wagmi";
-import { base, baseSepolia } from "wagmi/chains";
+import { sepolia } from "wagmi/chains";
 import { injected, walletConnect } from "wagmi/connectors";
 
 const queryClient = new QueryClient();
 
 const wagmiConfig = createConfig({
-  chains: [baseSepolia],
+  chains: [sepolia],
   connectors: [
     // coinbaseWallet({
     //   appName: "Mizan Protocol",
@@ -21,7 +21,7 @@ const wagmiConfig = createConfig({
   ],
   transports: {
     // [base.id]: http(),
-    [baseSepolia.id]: http(import.meta.env.VITE_BASE_SEPOLIA_RPC_URL),
+    [sepolia.id]: http(import.meta.env.VITE_BASE_SEPOLIA_RPC_URL),
   },
 });
 
@@ -36,7 +36,7 @@ export function OnchainProviders({ children }: OnchainProvidersProps) {
         <OnchainKitProvider
           apiKey={import.meta.env.VITE_ONCHAINKIT_API_KEY}
           projectId={import.meta.env.VITE_PROJECT_ID}
-          chain={base}
+          chain={sepolia}
           config={{
             appearance: {
               mode: "auto",

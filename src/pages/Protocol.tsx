@@ -24,7 +24,7 @@ import {
   useWriteContract,
 } from "wagmi";
 import { mizanAbi } from "../abis";
-import { MIZAN_PROTOCOL_ADDRESS, USDC_ADDRESS } from "../constants";
+import { MIZAN_PROTOCOL_ADDRESS, PYUSD_ADDRESS } from "../constants";
 import { erc20Abi, maxUint256 } from "viem";
 
 interface UserData {
@@ -57,7 +57,7 @@ export default function Protocol() {
   });
 
   const { data: allowance } = useReadContract({
-    address: USDC_ADDRESS,
+    address: PYUSD_ADDRESS,
     abi: erc20Abi,
     functionName: "allowance",
     args: [address as `0x${string}`, MIZAN_PROTOCOL_ADDRESS as `0x${string}`],
@@ -323,7 +323,7 @@ export default function Protocol() {
                     BigInt(stakeAmount) * BigInt(10 ** 6);
                   if (allowance! < stakeAmountInUSDC) {
                     writeContract({
-                      address: USDC_ADDRESS,
+                      address: PYUSD_ADDRESS,
                       abi: erc20Abi,
                       functionName: "approve",
                       args: [MIZAN_PROTOCOL_ADDRESS, maxUint256],
@@ -497,7 +497,7 @@ export default function Protocol() {
                   const repayAmountInUSDC = BigInt(borrowAmount * 10 ** 6);
                   if (allowance! < repayAmountInUSDC) {
                     writeContract({
-                      address: USDC_ADDRESS,
+                      address: PYUSD_ADDRESS,
                       abi: erc20Abi,
                       functionName: "approve",
                       args: [MIZAN_PROTOCOL_ADDRESS, maxUint256],
